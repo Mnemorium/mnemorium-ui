@@ -1,0 +1,6 @@
+# PLACEHOLDER — reusable test doubles shared by multiple test files.
+# Hand-written fakes of the repository/service interfaces, e.g.:
+#   FakeDestinationRepository implements DestinationRepository
+#   FakeAuthRepository implements AuthRepository
+# Keep them in the `testing` package, not under test/, so other packages can
+# import them. Prefer fakes over mocks when behaviour matters.

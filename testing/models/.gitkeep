@@ -1,0 +1,5 @@
+# PLACEHOLDER — sample/seed domain models used by tests.
+# Builders and canned fixtures, e.g.:
+#   Destination makeDestination({String? ref})
+#   Booking makeBooking({int? id})
+# Keeps tests readable and resilient to model changes (one place to update).

@@ -1,0 +1,4 @@
+# PLACEHOLDER — mirrors lib/utils/.
+# Unit tests for cross-cutting utilities:
+#   test/utils/result_test.dart
+#   test/utils/command_test.dart

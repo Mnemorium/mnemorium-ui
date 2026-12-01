@@ -1,0 +1,55 @@
+schema: spec-driven
+
+context: |
+  Specifications are grouped into functional areas representing related externally
+  observable behavior of the Flutter client.
+
+  The app follows MVVM with repository/service layers and `provider`-based
+  dependency injection. The layer rules, feature checklist, widget-preview
+  conventions and naming in `README.md` are binding: `ui` depends on `domain` and
+  `utils`, `data` implements the contracts declared in `domain`, and `domain` never
+  depends on Flutter, I/O or `data`. Treat the README as the canonical description
+  of the architecture when scoping a change.
+
+  The client targets Android, Linux, Web and Windows.
+
+rules:
+  proposal:
+    - >-
+      Load the README.md architecture rules and layer vocabulary before writing
+      this proposal; use its terms (`ui`, `domain`, `data`, `config`, `utils`,
+      view model, repository contract) consistently.
+  specs:
+    - >-
+      Give every requirement a stable `REQ-*` identifier, scoped to the capability
+      the spec defines rather than to its functional area: `library/spec.md`
+      yields `REQ-LIBRARY-001`.
+    - >-
+      Give every scenario a stable `SCN-*` identifier, scoped to the same capability
+      and lettered within its requirement: `SCN-LIBRARY-001-A`,
+      `SCN-LIBRARY-001-B`.
+  tasks:
+    - >-
+      Work test-first (TDD): write the failing test before the implementation it
+      proves, see it fail for the expected reason, then implement until it passes
+      and refactor with the test still green. A bug fix starts with a test that
+      reproduces the defect.
+    - >-
+      Put that test at the lowest level that can observe the behaviour — a unit
+      test, a widget test, or an integration test under `test/` — and never
+      re-assert at a higher level what a lower one already owns.
+    - >-
+      Name each test after the scenario it proves with its `SCN-*` identifier in
+      the test description, and keep reusable fakes in `testing/fakes/`. Widget
+      previews are not tests.
+
+operations:
+  apply:
+    guidance:
+      - >-
+        Work test-first: write the failing test before the code it proves, see it
+        fail for the expected reason, then implement until it passes and refactor
+        with it green.
+      - >-
+        Run `flutter analyze` and `flutter test` before reporting the apply work
+        complete.

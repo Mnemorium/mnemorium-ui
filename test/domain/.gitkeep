@@ -1,0 +1,7 @@
+# PLACEHOLDER — mirrors lib/domain/.
+# Pure Dart unit tests for models, repository contracts and use cases:
+#   test/domain/models/<model_name>_test.dart
+#   test/domain/repositories/<repository_name>_test.dart
+#   test/domain/use_cases/<use_case_class>_test.dart
+# Contracts have no behaviour to test directly; test them through fakes in
+# testing/fakes/ or the use cases that consume them.

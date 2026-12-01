@@ -1,0 +1,5 @@
+# PLACEHOLDER — mirrors lib/data/.
+# Unit tests for repositories and services:
+#   test/data/repositories/<repository_class>_test.dart
+#   test/data/services/<service_class>_test.dart
+# Use in-memory fakes (testing/fakes/) or mocks; never hit a real network.
