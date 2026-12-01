@@ -1,0 +1,30 @@
+{
+  "config": {
+    "MD013": {
+      "line_length": 120,
+      "code_blocks": false,
+      "tables": false
+    },
+
+    "MD024": false,
+
+    "MD033": {
+      "allowed_elements": ["a", "br", "details", "div", "em", "h1", "img", "p", "span", "summary"]
+    },
+
+    "MD041": false
+  },
+  "ignores": [
+    ".devenv/",
+    ".dart_tool/",
+    ".android/",
+    ".opencode/",
+    "android/",
+    "build/",
+    "linux/",
+    "web/",
+    "windows/",
+    "node_modules/",
+    "openspec/"
+  ]
+}

@@ -1,0 +1,37 @@
+---
+ls:
+  # Directory names: snake_case (leading dot allowed for tool dirs).
+  .dir: regex:\.?[a-z0-9_]+
+
+  # File-name conventions
+  .dart: snake_case
+  .md: PascalCase
+  .nix: snake_case
+  .sh: snake_case
+  .ts: kebab-case
+  .yaml: snake_case
+  .yml: snake_case
+
+ignore:
+  # VCS and local tool state
+  - .git
+  - .devenv
+  - .dart_tool
+  - .android
+  - .opencode
+  - build
+
+  # Platform-generated trees
+  - android
+  - linux
+  - web
+  - windows
+
+  # Specs use their own naming conventions
+  - openspec
+
+  # Conventional names that cannot follow the global casing rules
+  - PLAN.md
+  - README.md
+  - LICENSE
+  - .ls-lint.yml

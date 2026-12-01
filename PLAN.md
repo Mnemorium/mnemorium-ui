@@ -1,91 +1,92 @@
-Mnemorium UI Engineering Architecture & Quality Strategy Plan
+# Mnemorium UI Engineering Architecture and Quality Strategy Plan
 
-Table of Contents
+## Table of Contents
 
-* 1. Executive Context & Architectural Foundation
-  * Architectural Component Responsibilities
-* 2. Automated Data Layer, DTO Generation & Caching
-  * OpenAPI Generator Workflow
-  * Generator Configuration & Pipeline Integration
-  * Dedicated CLI Fixture Generators (openapi-mock-generator-cli)
-  * Local Media Caching Strategy (media_cache_manager)
-* 3. Code Style & Engineering Standards
-  * 3.1 Code Style, Linter Enforcement & Naming Conventions
-  * 3.2 Comprehensive Error Handling Strategy
-* 4. Testing & Quality Assurance Strategy
-  * 4.1 Backend Integration & Repository Contract Architecture
-  * 4.2 Standardizing Test Execution: The Arrange-Act-Assert (AAA) Pattern
-  * 4.3 Cross-Platform End-to-End (E2E) Strategy with Patrol
-  * 4.4 Requirement Verification & Specification Proof via OpenSpec
-  * 4.5 Code Coverage, Quality Tooling & Pipeline Integration
-* 5. Continuous Integration & Development Pipeline
-  * Key Takeaways & Best Practices
+- [1. Executive Context and Architectural Foundation](#1-executive-context-and-architectural-foundation)
+- [2. Automated Data Layer, DTO Generation, and Caching](#2-automated-data-layer-dto-generation-and-caching)
+- [3. Code Style and Engineering Standards](#3-code-style-and-engineering-standards)
+- [4. Testing and Quality Assurance Strategy](#4-testing-and-quality-assurance-strategy)
+- [5. Continuous Integration and Development Pipeline](#5-continuous-integration-and-development-pipeline)
+- [6. Key Takeaways and Best Practices](#6-key-takeaways-and-best-practices)
 
-1. Executive Context & Architectural Foundation
+## 1. Executive Context and Architectural Foundation
 
-Our core engineering philosophy balances developer productivity with rigorous system verification. We prioritize contract-driven development, automated code generation, and targeted testing over manual boilerplate and brittle 100% UI coverage targets.
+Our core engineering philosophy balances developer productivity with rigorous system verification. We prioritize
+contract-driven development, automated code generation, and targeted testing over manual boilerplate and brittle 100% UI
+coverage targets.
 
-+-------------------------------------------------------------------------+
-|                              UI LAYER                                   |
-|   lib/ui/<feature>/widgets/         <--->   lib/ui/<feature>/view_models/ |
-+-------------------------------------------------------------------------+
-                                    |
-                                    v (Unidirectional Data Flow)
-+-------------------------------------------------------------------------+
-|                            DOMAIN LAYER                                 |
-|   lib/domain/models/               <--->   lib/domain/repositories/     |
-+-------------------------------------------------------------------------+
-                                    ^
-                                    | (Result<T> Abstraction)
-+-------------------------------------------------------------------------+
-|                             DATA LAYER                                  |
-|   lib/data/repositories/           <--->   lib/data/services/           |
-|                                            lib/data/model/ (Generated)  |
-|                                            media_cache_manager          |
-+-------------------------------------------------------------------------+
-                                    ^
-                                    | (HTTP REST / JSON)
-                       [ openapi-generator-cli ]
-                                    ^
-                                    |
-                           backend/openapi.json
+```text
++-----------------------------------------------------------------------------+
+|                                  UI LAYER                                   |
+|   lib/ui/<feature>/widgets/          <--->   lib/ui/<feature>/view_models/  |
++-----------------------------------------------------------------------------+
+                                      |
+                                      v  (Unidirectional Data Flow)
++-----------------------------------------------------------------------------+
+|                                DOMAIN LAYER                                 |
+|   lib/domain/models/                 <--->   lib/domain/repositories/       |
++-----------------------------------------------------------------------------+
+                                      ^
+                                      |  (Result<T> Abstraction)
++-----------------------------------------------------------------------------+
+|                                 DATA LAYER                                  |
+|   lib/data/repositories/             <--->   lib/data/services/             |
+|                                              lib/data/model/ (Generated)    |
+|                                              media_cache_manager            |
++-----------------------------------------------------------------------------+
+                                      ^
+                                      |  (HTTP REST / JSON)
+                         [ openapi-generator-cli ]
+                                      ^
+                                      |
+                             backend/openapi.json
+```
 
-
-Architectural Component Responsibilities
+### Architectural Component Responsibilities
 
 The Mnemorium UI directory structure enforces a strict separation of concerns across distinct layers:
 
-Layer / Directory	Primary Role	Testing & Verification Strategy
-lib/domain/	Pure Dart business entities, repository interfaces, and use-cases. Completely independent of Flutter or network frameworks.	Unit tests (test/domain/) targeting 90%+ branch coverage.
-lib/data/model/	Strongly-typed DTOs (Data Transfer Objects) automatically generated from openapi.json via openapi-generator-cli.	Automated DTO parsing tests & JSON round-trip serialization tests.
-lib/data/services/	Low-level REST API clients wrapping generated HTTP stubs and media_cache_manager adapters for media handling.	Integration tests with HTTP mock adapters (test/data/services/).
-lib/data/repositories/	Concrete repository implementations bridging services to domain interfaces, mapping raw DTOs to domain models wrapped in Result<T>.	Repository contract verification tests (test/data/repositories/).
-lib/ui/<feature>/	Feature-based ViewModels (view_models/) managing UI state via Command abstractions, and views (widgets/).	ViewModel unit tests (test/ui/) and widget interaction tests.
-testing/fakes/	In-memory fake repository implementations and fixtures used across unit and integration test suites.	Verified against domain repository contracts.
+| Layer / Directory        | Primary Role                                                                                                                          | Testing and Verification Strategy                                    |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `lib/domain/`            | Pure Dart business entities, repository interfaces, and use-cases. Completely independent of Flutter or network frameworks.           | Unit tests (`test/domain/`) targeting 90%+ branch coverage.          |
+| `lib/data/model/`        | Strongly-typed DTOs (Data Transfer Objects) automatically generated from `openapi.json` via `openapi-generator-cli`.                  | Automated DTO parsing tests and JSON round-trip serialization tests. |
+| `lib/data/services/`     | Low-level REST API clients wrapping generated HTTP stubs and `media_cache_manager` adapters for media handling.                       | Integration tests with HTTP mock adapters (`test/data/services/`).   |
+| `lib/data/repositories/` | Concrete repository implementations bridging services to domain interfaces, mapping raw DTOs to domain models wrapped in `Result<T>`. | Repository contract verification tests (`test/data/repositories/`).  |
+| `lib/ui/<feature>/`      | Feature-based ViewModels (`view_models/`) managing UI state via `Command` abstractions, and views (`widgets/`).                       | ViewModel unit tests (`test/ui/`) and widget interaction tests.      |
+| `testing/fakes/`         | In-memory fake repository implementations and fixtures used across unit and integration test suites.                                  | Verified against domain repository contracts.                        |
 
-2. Automated Data Layer, DTO Generation & Caching
+## 2. Automated Data Layer, DTO Generation, and Caching
 
-To prevent manual parsing errors, drift between backend specs and frontend models, and tedious DTO boilerplate, Mnemorium UI adopts a contract-first development workflow powered by openapi-generator-cli alongside specialized local caching tooling.
+To prevent manual parsing errors, drift between backend specs and frontend models, and tedious DTO boilerplate,
+Mnemorium UI adopts a contract-first development workflow powered by `openapi-generator-cli` alongside specialized local
+caching tooling.
 
-OpenAPI Generator Workflow
+### OpenAPI Generator Workflow
 
-Our backend services expose an openapi.json specification describing all REST API endpoints, request/response payloads, and schema definitions. Using openapi-generator-cli, we compile these definitions directly into strongly-typed Dart DTO classes and API client stubs.
+Our backend services expose an `openapi.json` specification describing all REST API endpoints, request/response
+payloads, and schema definitions. Using `openapi-generator-cli`, we compile these definitions directly into
+strongly-typed Dart DTO classes and API client stubs.
 
-[ backend/openapi.json ] 
-           │
-           ▼
-[ openapi-generator-cli ] (Dart Generator Config)
-           │
-           ├─► DTO Models  ──► lib/data/model/
-           └─► API Clients ──► lib/data/services/
+```text
+[ backend/openapi.json ]
+           |
+           v
+[ openapi-generator-cli ]  (Dart Generator Config)
+           |
+           +--> DTO Models   --> lib/data/model/
+           +--> API Clients  --> lib/data/services/
+```
 
+### Generator Configuration and Pipeline Integration
 
-Generator Configuration & Pipeline Integration
+We utilize the official `openapi-generator-cli` tool (configured via `openapitools.json` or local CLI runner scripts)
+using the `dart` generator target.
 
-We utilize the official openapi-generator-cli tool (configured via openapitools.json or local CLI runner scripts) using the dart generator target.
+#### Configuration Script
 
-1. Configuration Script (scripts/generate_api.sh)
+The generator is wrapped in `scripts/generate_api.sh`:
 
+```bash
 #!/usr/bin/env bash
 set -euo pipefail
 
@@ -111,12 +112,15 @@ cp -R "$OUTPUT_DIR/lib/api/"* lib/data/services/
 
 # Run build_runner to generate json_serializable helpers if required
 flutter pub run build_runner build --delete-conflicting-outputs
+```
 
+#### Service Integration and `Result<T>` Mapping
 
-2. Service Integration & Result<T> Mapping
+Generated DTO classes (`lib/data/model/`) strictly model API network payloads. Concrete repository implementations in
+`lib/data/repositories/` convert these raw DTOs into domain objects while handling network exceptions via a functional
+`Result<T>` pattern:
 
-Generated DTO classes (lib/data/model/) strictly model API network payloads. Concrete repository implementations in lib/data/repositories/ convert these raw DTOs into domain objects while handling network exceptions via a functional Result<T> pattern:
-
+```dart
 import 'package:mnemorium_ui/data/model/user_dto.dart';
 import 'package:mnemorium_ui/data/services/user_api_service.dart';
 import 'package:mnemorium_ui/domain/models/user.dart';
@@ -126,7 +130,8 @@ import 'package:mnemorium_ui/utils/result.dart';
 class UserRepositoryImpl implements UserRepository {
   final UserApiService _apiService;
 
-  UserRepositoryImpl({required UserApiService apiService}) : _apiService = apiService;
+  UserRepositoryImpl({required UserApiService apiService})
+    : _apiService = apiService;
 
   @override
   Future<Result<User>> getUserProfile(String userId) async {
@@ -139,32 +144,44 @@ class UserRepositoryImpl implements UserRepository {
     }
   }
 }
+```
 
+### Dedicated CLI Fixture Generators
 
-Dedicated CLI Fixture Generators (openapi-mock-generator-cli)
+Beyond code generation for shipping DTO models, OpenAPI specifications can automatically supply mock JSON response
+payloads and golden test fixtures for service integration tests. Using `openapi-mock-generator-cli`, we compile
+schema-compliant golden files directly from `backend/openapi.json` into `test/fixtures/`:
 
-Beyond code generation for shipping DTO models, OpenAPI specifications can automatically supply mock JSON response payloads and golden test fixtures for service integration tests. Using openapi-mock-generator-cli, we compile schema-compliant golden files directly from backend/openapi.json into test/fixtures/:
-
+```bash
 # Generate static golden JSON fixtures for service integration tests
 npx openapi-mock-generator-cli -i backend/openapi.json -o test/fixtures/
+```
 
+These generated golden files allow `http.MockClient` and mock service adapters to execute integration tests without
+spinning up a live backend or manually writing JSON test double files.
 
-These generated golden files allow http.MockClient and mock service adapters to execute integration tests without spinning up a live backend or manually writing JSON test double files.
+### Local Media Caching Strategy
 
-Local Media Caching Strategy (media_cache_manager)
+To reduce network overhead, accelerate image/file rendering, and provide offline availability across Desktop Linux,
+Android, and Desktop Windows, Mnemorium UI incorporates `media_cache_manager` within the data layer
+(`lib/data/services/` and `lib/data/repositories/`).
 
-To reduce network overhead, accelerate image/file rendering, and provide offline availability across Desktop Linux, Android, and Desktop Windows, Mnemorium UI incorporates media_cache_manager within the data layer (lib/data/services/ and lib/data/repositories/).
+#### Permanent vs. Temporary Storage Policies
 
-Permanent vs. Temporary Storage Policies
+`media_cache_manager` is configured according to resource lifecycle requirements:
 
-media_cache_manager is configured according to resource lifecycle requirements:
+- **Temporary Caching** (`CacheType.temporary`): Used for volatile or session-bound media (e.g., dynamic avatars,
+  thumbnail previews, temporary attachments). Files are stored in OS-managed cache directories and subject to
+  Time-To-Live (TTL) expiration or automatic system disk cleanup.
+- **Permanent Caching** (`CacheType.permanent`): Used for essential offline media assets (e.g., downloaded documents,
+  user-pinned assets, core application media). Files are stored in permanent application document storage and persist
+  across application restarts until explicitly evicted by repository logic.
 
-* Temporary Caching (CacheType.temporary): Used for volatile or session-bound media (e.g., dynamic avatars, thumbnail previews, temporary attachments). Files are stored in OS-managed cache directories and subject to Time-To-Live (TTL) expiration or automatic system disk cleanup.
-* Permanent Caching (CacheType.permanent): Used for essential offline media assets (e.g., downloaded documents, user-pinned assets, core application media). Files are stored in permanent application document storage and persist across application restarts until explicitly evicted by repository logic.
+#### Repository Implementation Example
 
-Repository Implementation Example
-
+```dart
 import 'dart:io';
+
 import 'package:media_cache_manager/media_cache_manager.dart';
 import 'package:mnemorium_ui/domain/repositories/media_repository.dart';
 import 'package:mnemorium_ui/utils/result.dart';
@@ -189,55 +206,71 @@ class MediaRepositoryImpl implements MediaRepository {
     }
   }
 }
+```
 
+## 3. Code Style and Engineering Standards
 
-3. Code Style & Engineering Standards
+Maintaining clean, predictable, and maintainable code across multi-engineer teams requires strict adherence to static
+analysis standards, structural naming rules, and unified error handling paradigms.
 
-Maintaining clean, predictable, and maintainable code across multi-engineer teams requires strict adherence to static analysis standards, structural naming rules, and unified error handling paradigms.
+### 3.1 Code Style, Linter Enforcement and Naming Conventions
 
-3.1 Code Style, Linter Enforcement & Naming Conventions
+To maintain readability and prevent code smells, Mnemorium UI mandates strict static analysis and standardized
+architectural naming rules.
 
-To maintain readability and prevent code smells, Mnemorium UI mandates strict static analysis and standardized architectural naming rules.
+#### Linter Rules and Static Analysis
 
-Linter Rules & Static Analysis (analysis_options.yaml)
+Our project relies on `flutter_lints` to enforce idiomatic Dart code practices automatically. Static analysis checks run
+continuously in local environments and during pull request validation in CI:
 
-Our project relies on flutter_lints to enforce idiomatic Dart code practices automatically. Static analysis checks run continuously in local environments and during pull request validation in CI:
+- **Immutable Data Models**: All domain and DTO models must be declared immutable using `final` fields and `@immutable`
+  annotations (or generated via `freezed`), enforcing unidirectional data flow.
+- **Widget Purity**: Widgets must contain zero business logic. Logic is restricted to simple conditional rendering (`if`
+  checks for nullable fields), animation controllers, layout constraints based on screen sizes, and routing calls.
+- **Explicit Type Annotations**: Method signatures across repositories, services, and ViewModels must explicitly declare
+  return types (e.g., `Future<Result<User>>`) to prevent implicit `dynamic` types.
 
-* Immutable Data Models: All domain and DTO models must be declared immutable using final fields and @immutable annotations (or generated via freezed), enforcing unidirectional data flow.
-* Widget Purity: Widgets must contain zero business logic. Logic is restricted to simple conditional rendering (if checks for nullable fields), animation controllers, layout constraints based on screen sizes, and routing calls.
-* Explicit Type Annotations: Method signatures across repositories, services, and ViewModels must explicitly declare return types (e.g., Future<Result<User>>) to prevent implicit dynamic types.
-
-Architectural Naming Standard
+#### Architectural Naming Standard
 
 Component files, classes, and directories must follow standard suffixes corresponding to their role:
 
-Architectural Component	File Naming Convention	Class Naming Convention	Directory Location
-Feature View	<feature>_screen.dart	<Feature>Screen	lib/ui/<feature>/widgets/
-Feature ViewModel	<feature>_view_model.dart	<Feature>ViewModel	lib/ui/<feature>/view_models/
-Domain Repository Contract	<entity>_repository.dart	abstract class <Entity>Repository	lib/domain/repositories/
-Data Repository Implementation	<entity>_repository_impl.dart	<Entity>RepositoryImpl	lib/data/repositories/
-REST API Service	<entity>_api_service.dart	<Entity>ApiService	lib/data/services/
-Generated DTO	<entity>_dto.dart	<Entity>Dto	lib/data/model/
+| Architectural Component        | File Naming Convention          | Class Naming Convention             | Directory Location              |
+| ------------------------------ | ------------------------------- | ----------------------------------- | ------------------------------- |
+| Feature View                   | `<feature>_screen.dart`         | `<Feature>Screen`                   | `lib/ui/<feature>/widgets/`     |
+| Feature ViewModel              | `<feature>_view_model.dart`     | `<Feature>ViewModel`                | `lib/ui/<feature>/view_models/` |
+| Domain Repository Contract     | `<entity>_repository.dart`      | `abstract class <Entity>Repository` | `lib/domain/repositories/`      |
+| Data Repository Implementation | `<entity>_repository_impl.dart` | `<Entity>RepositoryImpl`            | `lib/data/repositories/`        |
+| REST API Service               | `<entity>_api_service.dart`     | `<Entity>ApiService`                | `lib/data/services/`            |
+| Generated DTO                  | `<entity>_dto.dart`             | `<Entity>Dto`                       | `lib/data/model/`               |
 
-3.2 Comprehensive Error Handling Strategy
+### 3.2 Comprehensive Error Handling Strategy
 
-A robust error handling strategy ensures that application failures—ranging from network dropouts to unhandled UI exceptions—are handled gracefully without crashing the app or exposing raw stack traces to users.
+A robust error handling strategy ensures that application failures, ranging from network dropouts to unhandled UI
+exceptions, are handled gracefully without crashing the app or exposing raw stack traces to users.
 
-[ Uncaught Async Error ] ──► PlatformDispatcher.instance.onError ──► Remote Logging / Crashlytics
-[ UI Rendering Exception ] ──► FlutterError.onError / ErrorWidget ──► Custom Error Screen
-[ REST / Network Error ] ──► Data Layer (Exception -> Result.error) ──► ViewModel (Command) ──► UI Feedback
+```text
+[ Uncaught Async Error ]   --> PlatformDispatcher.instance.onError --> Remote Logging / Crashlytics
+[ UI Rendering Exception ] --> FlutterError.onError / ErrorWidget   --> Custom Error Screen
+[ REST / Network Error ]   --> Data Layer (Exception -> Result.error) --> ViewModel (Command) --> UI Feedback
+```
 
+#### Layer 1: Global Framework and Uncaught Exception Handlers
 
-Layer 1: Global Framework & Uncaught Exception Handlers
+Global error catchers are initialized in `main.dart` to intercept framework rendering bugs and unhandled asynchronous
+failures:
 
-Global error catchers are initialized in main.dart to intercept framework rendering bugs and unhandled asynchronous failures:
+1. **Flutter Framework Errors** (`FlutterError.onError`): Intercepts errors occurring during Flutter callbacks (build,
+   layout, and paint phases). In development, it logs errors to console; in production, it routes exceptions to crash
+   monitoring services.
+2. **Build Phase Custom Fallback** (`ErrorWidget.builder`): Replaces the default red debug error screen with a branded,
+   user-friendly error container if a widget fails to render.
+3. **Platform Asynchronous Errors** (`PlatformDispatcher.instance.onError`): Catches asynchronous exceptions thrown
+   outside Flutter's call stack (e.g., native plugin channel errors).
 
-1. Flutter Framework Errors (FlutterError.onError): Intercepts errors occurring during Flutter callbacks (build, layout, and paint phases). In development, it logs errors to console; in production, it routes exceptions to crash monitoring services.
-2. Build Phase Custom Fallback (ErrorWidget.builder): Replaces the default red debug error screen with a branded, user-friendly error container if a widget fails to render.
-3. Platform Asynchronous Errors (PlatformDispatcher.instance.onError): Catches asynchronous exceptions thrown outside Flutter's call stack (e.g., native plugin channel errors).
-
+```dart
 // main.dart Global Error Handling Initialization
 import 'dart:ui';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -267,34 +300,44 @@ void main() {
 
   runApp(const MyApp());
 }
+```
 
+#### Layer 2: Functional Data Layer Error Handling
 
-Layer 2: Functional Data Layer Error Handling (Result<T>)
+Services in `lib/data/services/` catch low-level HTTP and socket exceptions. Instead of rethrowing raw exceptions across
+layer boundaries, repository implementations in `lib/data/repositories/` wrap outcomes into a functional `Result<T>`
+sealed class:
 
-Services in lib/data/services/ catch low-level HTTP and socket exceptions. Instead of rethrowing raw exceptions across layer boundaries, Repository implementations in lib/data/repositories/ wrap outcomes into a functional Result<T> sealed class:
-
+```dart
 // lib/utils/result.dart
 sealed class Result<T> {
   const Result();
+
   factory Result.ok(T data) = Ok<T>;
+
   factory Result.error(Exception error) = Error<T>;
 }
 
 class Ok<T> extends Result<T> {
   final T value;
+
   const Ok(this.value);
 }
 
 class Error<T> extends Result<T> {
   final Exception error;
+
   const Error(this.error);
 }
+```
 
+#### Layer 3: UI and ViewModel Error Propagation
 
-Layer 3: UI & ViewModel Error Propagation
+ViewModels receive `Result<T>` outputs via `Command` objects. ViewModels map `Result.error` instances into state flags
+(`errorMessage`, `isError`), allowing views (`widgets/`) to display actionable user feedback (such as `SnackBar`
+notifications or retry controls):
 
-ViewModels receive Result<T> outputs via Command objects. ViewModels map Result.error instances into state flags (errorMessage, isError), allowing views (widgets/) to display actionable user feedback (such as SnackBar notifications or retry controls):
-
+```dart
 // ViewModel Error Handling Pattern
 Future<void> _fetchProfile() async {
   final result = await _repository.getUserProfile(userId);
@@ -307,34 +350,42 @@ Future<void> _fetchProfile() async {
   }
   notifyListeners();
 }
+```
 
+## 4. Testing and Quality Assurance Strategy
 
-4. Testing & Quality Assurance Strategy
+Testing in Mnemorium UI is organized around a multi-layered verification strategy that ensures backend contract
+compliance, ViewModel state correctness, cross-platform OS interaction safety, and OpenSpec requirement proof.
 
-Testing in Mnemorium UI is organized around a multi-layered verification strategy that ensures backend contract compliance, ViewModel state correctness, cross-platform OS interaction safety, and OpenSpec requirement proof.
+### 4.1 Backend Integration and Repository Contract Architecture
 
-4.1 Backend Integration & Repository Contract Architecture
+Integration testing ensures that our network services, DTO serializers, and repository implementations interact
+seamlessly with backend contracts.
 
-Integration testing ensures that our network services, DTO serializers, and repository implementations interact seamlessly with backend contracts.
+#### Service and DTO Testing Strategy
 
-Service & DTO Testing Strategy
+- **DTO Deserialization Integrity**: Validate that raw JSON payloads produced by the backend conform to `openapi.json`
+  schemas and deserialize correctly into generated DTO instances using golden fixtures from `test/fixtures/`.
+- **HTTP Mock Service Adapter**: Execute service-level integration tests using `http.MockClient` or custom HTTP adapters
+  to verify header injection, HTTP status code handling (200, 400, 401, 403, 500), and network timeout handling.
+- **Contract Parity**: Ensure `testing/fakes/FakeUserRepository` matches the exact behavioral contract defined in
+  `lib/domain/repositories/` so that ViewModel unit tests behave identically to real network-backed implementations.
 
-* DTO Deserialization Integrity: Validate that raw JSON payloads produced by the backend conform to openapi.json schemas and deserialize correctly into generated DTO instances using golden fixtures from test/fixtures/.
-* HTTP Mock Service Adapter: Execute service-level integration tests using http.MockClient or custom HTTP adapters to verify header injection, HTTP status code handling (200, 400, 401, 403, 500), and network timeout handling.
-* Contract Parity: Ensure testing/fakes/FakeUserRepository matches the exact behavioral contract defined in lib/domain/repositories/ so that ViewModel unit tests behave identically to real network-backed implementations.
+### 4.2 Standardizing Test Execution: The Arrange-Act-Assert Pattern
 
-4.2 Standardizing Test Execution: The Arrange-Act-Assert (AAA) Pattern
+All automated tests across unit, widget, and integration suites must adhere strictly to the Arrange-Act-Assert (AAA)
+structural pattern. This pattern keeps tests readable, deterministic, and easily maintainable.
 
-All automated tests across unit, widget, and integration suites must adhere strictly to the Arrange-Act-Assert (AAA) structural pattern. This pattern keeps tests readable, deterministic, and easily maintainable.
+#### The AAA Lifecycle Standard
 
-The AAA Lifecycle Standard
+1. **Arrange**: Initialize system state, instantiate the component under test, configure stubbed outputs on fake
+   repositories from `testing/fakes/`, and prepare input models.
+2. **Act**: Execute the specific method, command, or user interaction under evaluation.
+3. **Assert**: Verify expected state changes, check output streams, and validate `Result.ok` / `Result.error` states.
 
-1. Arrange: Initialize system state, instantiate the component under test, configure stubbed outputs on fake repositories from testing/fakes/, and prepare input models.
-2. Act: Execute the specific method, command, or user interaction under evaluation.
-3. Assert: Verify expected state changes, check output streams, and validate Result.ok / Result.error states.
+#### AAA ViewModel Test Template
 
-AAA ViewModel Test Template
-
+```dart
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mnemorium_ui/ui/profile/view_models/profile_view_model.dart';
 import 'package:mnemorium_ui/utils/result.dart';
@@ -366,33 +417,37 @@ void main() {
     });
   });
 }
+```
 
+### 4.3 Cross-Platform End-to-End Strategy with Patrol
 
-4.3 Cross-Platform End-to-End (E2E) Strategy with Patrol
+While unit and integration tests validate logic and API parsing, End-to-End (E2E) tests verify full application
+workflows on actual desktop and mobile targets.
 
-While unit and integration tests validate logic and API parsing, End-to-End (E2E) tests verify full application workflows on actual desktop and mobile targets.
-
-Target Client Matrix
+#### Target Client Matrix
 
 We maintain explicit multi-platform E2E test execution across our three priority targets:
 
-1. Desktop Linux: Native x86_64 GTK host application runner (linux/).
-2. Android: ARM64 / x86_64 emulator and physical device runner (android/).
-3. Desktop Windows: Native Win32 desktop application runner (windows/).
+1. **Desktop Linux**: Native x86_64 GTK host application runner (`linux/`).
+2. **Android**: ARM64 / x86_64 emulator and physical device runner (`android/`).
+3. **Desktop Windows**: Native Win32 desktop application runner (`windows/`).
 
-Why Patrol for Multi-Platform E2E Automation
+#### Why Patrol for Multi-Platform E2E Automation
 
-Standard Flutter integration_test tools operate exclusively within the Flutter widget tree and cannot interact with OS-level UI elements. We use Patrol to enable native platform automation across desktop and mobile:
+Standard Flutter `integration_test` tools operate exclusively within the Flutter widget tree and cannot interact with
+OS-level UI elements. We use Patrol to enable native platform automation across desktop and mobile:
 
-* Native OS Interactions: Automate native file pickers, OS permission dialogs, system notifications, and desktop window events.
-* Advanced Selectors: Access native UI controls using $.native alongside standard Flutter widget finders.
-* Cross-Platform Runner: Execute consistent test scenarios across Linux, Windows, and Android.
+- **Native OS Interactions**: Automate native file pickers, OS permission dialogs, system notifications, and desktop
+  window events.
+- **Advanced Selectors**: Access native UI controls using `$.native` alongside standard Flutter widget finders.
+- **Cross-Platform Runner**: Execute consistent test scenarios across Linux, Windows, and Android.
 
-Patrol E2E Test Code Example
+#### Patrol E2E Test Code Example
 
-import 'package:patrol/patrol.dart';
+```dart
 import 'package:flutter_test/flutter_test.dart';
-import 'package0.mnemorium_ui/main.dart' as app;
+import 'package:patrol/patrol.dart';
+import 'package:mnemorium_ui/main.dart' as app;
 
 void main() {
   patrolTest(
@@ -402,13 +457,13 @@ void main() {
       app.main();
       await $.pumpAndSettle();
 
-      // Assert & Act: Authenticate and Navigate
-      expect($( #loginButton ), findsOneWidget);
-      await $( #loginButton ).tap();
+      // Assert and Act: Authenticate and Navigate
+      expect($(#loginButton), findsOneWidget);
+      await $(#loginButton).tap();
       await $.pumpAndSettle();
 
       // Act: Trigger File Export Action
-      await $( #exportDataButton ).tap();
+      await $(#exportDataButton).tap();
 
       // Native Platform Interaction (Handle OS File Dialog / Permission)
       if ($.platform.isAndroid) {
@@ -420,41 +475,47 @@ void main() {
 
       // Assert: Confirm Success Toast
       await $.pumpAndSettle();
-      expect($( #exportSuccessMessage ), findsOneWidget);
+      expect($(#exportSuccessMessage), findsOneWidget);
     },
   );
 }
+```
 
+### 4.4 Requirement Verification and Specification Proof via OpenSpec
 
-4.4 Requirement Verification & Specification Proof via OpenSpec
+To prove that our implementation and testing efforts fulfill project requirements, we integrate all test suites with our
+OpenSpec framework (`openspec/`).
 
-To prove that our implementation and testing efforts fulfill project requirements, we integrate all test suites with our OpenSpec framework (openspec/).
+#### Traceability Architecture
 
-Traceability Architecture
+Every functional requirement documented in `openspec/specs/` defines clear scenarios. We map spec scenarios directly to
+test cases:
 
-Every functional requirement documented in openspec/specs/ defines clear scenarios. We map spec scenarios directly to test cases:
-
+```text
 openspec/specs/profile_sync.yaml
-  └─ Requirement: Profile Data Synchronization
-       └─ Scenario: Auto-sync generated DTOs with backend on startup
-            │
-            ├─► DTO Test: test/data/model/user_dto_test.dart
-            ├─► Unit Test: test/ui/profile/view_models/profile_view_model_test.dart
-            └─► E2E Test: integration_test/profile_sync_e2e_test.dart (Patrol)
+  +- Requirement: Profile Data Synchronization
+       +- Scenario: Auto-sync generated DTOs with backend on startup
+            |
+            +--> DTO Test:   test/data/model/user_dto_test.dart
+            +--> Unit Test:  test/ui/profile/view_models/profile_view_model_test.dart
+            +--> E2E Test:   integration_test/profile_sync_e2e_test.dart (Patrol)
+```
 
+#### OpenSpec Verification Workflow
 
-OpenSpec Verification Workflow
+1. **Scenario Annotation**: Annotate test methods with their corresponding OpenSpec scenario tag (e.g.,
+   `@spec:profile-sync-01`).
+2. **Automated Verification** (`openspec-verify-change`): Run verification tooling during pull requests to ensure all
+   defined scenarios pass before archiving changes (`openspec-archive-change`).
 
-1. Scenario Annotation: Annotate test methods with their corresponding OpenSpec scenario tag (e.g., @spec:profile-sync-01).
-2. Automated Verification (openspec-verify-change): Run verification tooling during pull requests to ensure all defined scenarios pass before archiving changes (openspec-archive-change).
-
-4.5 Code Coverage, Quality Tooling & Pipeline Integration
+### 4.5 Code Coverage, Quality Tooling and Pipeline Integration
 
 Code coverage provides diagnostic visibility into untested branch paths across our business and data layers.
 
-Toolchain Execution Command
+#### Toolchain Execution Command
 
-# 1. Run unit & widget test suite with coverage
+```bash
+# 1. Run unit and widget test suite with coverage
 flutter test --coverage
 
 # 2. Filter out generated DTO models, asset files, and UI previews
@@ -468,44 +529,49 @@ lcov --remove coverage/lcov.info \
 
 # 3. Generate HTML Coverage Summary
 genhtml coverage/cleaned_lcov.info -o coverage/html
+```
 
+#### Differential Layer Coverage Targets
 
-Differential Layer Coverage Targets
+| Architectural Layer     | Minimum Coverage Target | Primary Focus                                                   |
+| ----------------------- | ----------------------- | --------------------------------------------------------------- |
+| `lib/domain/`           | 90%                     | Pure business rules, domain entities, and repository contracts. |
+| `lib/data/`             | 85%                     | Service wrappers, DTO mappers, and repository implementations.  |
+| `lib/ui/*/view_models/` | 80%                     | State transitions, `Command` execution, and error handling.     |
+| `lib/ui/*/widgets/`     | 50%                     | Key user interaction routes and custom widget behaviors.        |
 
-Architectural Layer	Minimum Coverage Target	Primary Focus
-lib/domain/	90%	Pure business rules, domain entities, and repository contracts.
-lib/data/	85%	Service wrappers, DTO mappers, and repository implementations.
-lib/ui/*/view_models/	80%	State transitions, Command execution, and error handling.
-lib/ui/*/widgets/	50%	Key user interaction routes and custom widget behaviors.
+## 5. Continuous Integration and Development Pipeline
 
-5. Continuous Integration & Development Pipeline
+Our GitHub Actions CI pipeline enforces static analysis, code generation checks, unit testing, and E2E verification on
+every pull request.
 
-Our GitHub Actions CI pipeline enforces static analysis, code generation checks, unit testing, and E2E verification on every pull request.
-
+```text
 [ Developer Local Loop ]
-  ├── 1. Generate DTOs & Golden Fixtures (`./scripts/generate_api.sh`)
-  ├── 2. Run unit & widget tests (`flutter test`)
-  └── 3. Verify OpenSpec requirements (`openspec-verify-change`)
-        │
-        ▼
+  +- 1. Generate DTOs and Golden Fixtures (./scripts/generate_api.sh)
+  +- 2. Run unit and widget tests (flutter test)
+  +- 3. Verify OpenSpec requirements (openspec-verify-change)
+        |
+        v
 [ GitHub CI Pipeline ]
-  ├── Step 1: OpenAPI Schema Drift Check (`openapi-generator-cli`)
-  ├── Step 2: Static Analysis (`flutter analyze`)
-  ├── Step 3: Unit & Integration Suite (`flutter test --coverage`)
-  ├── Step 4: Coverage Threshold Verification (`lcov`)
-  └── Step 5: Multi-Platform E2E Execution via Patrol
-        ├── Linux Host Runner (`patrol test -t integration_test/ --target linux`)
-        ├── Android Emulator (`patrol test -t integration_test/ --target android`)
-        └── Windows Host Runner (`patrol test -t integration_test/ --target windows`)
+  +- Step 1: OpenAPI Schema Drift Check (openapi-generator-cli)
+  +- Step 2: Static Analysis (flutter analyze)
+  +- Step 3: Unit and Integration Suite (flutter test --coverage)
+  +- Step 4: Coverage Threshold Verification (lcov)
+  +- Step 5: Multi-Platform E2E Execution via Patrol
+        +- Linux Host Runner (patrol test -t integration_test/ --target linux)
+        +- Android Emulator (patrol test -t integration_test/ --target android)
+        +- Windows Host Runner (patrol test -t integration_test/ --target windows)
+```
 
+## 6. Key Takeaways and Best Practices
 
-Key Takeaways & Best Practices
-
-* Contract-First DTO & Fixture Generation: Use openapi-generator-cli for Dart models and openapi-mock-generator-cli for golden test fixtures.
-* Media Caching: Integrate media_cache_manager in data layer services to manage temporary vs. permanent media assets across platforms.
-* Layered MVVM Architecture: Maintain strict boundaries between lib/domain/, lib/data/, and lib/ui/.
-* Code Style & Error Handling: Enforce linter rules (flutter_lints) and wrap data exceptions into Result<T> abstractions.
-* AAA Test Standard: Enforce Arrange-Act-Assert structure across unit, widget, and integration tests.
-* Cross-Platform Patrol E2E: Validate native dialogs and user journeys on Linux, Android, and Windows.
-* OpenSpec Traceability: Verify requirements deterministically via openspec-verify-change.
-
+- **Contract-First DTO and Fixture Generation**: Use `openapi-generator-cli` for Dart models and
+  `openapi-mock-generator-cli` for golden test fixtures.
+- **Media Caching**: Integrate `media_cache_manager` in data layer services to manage temporary vs. permanent media
+  assets across platforms.
+- **Layered MVVM Architecture**: Maintain strict boundaries between `lib/domain/`, `lib/data/`, and `lib/ui/`.
+- **Code Style and Error Handling**: Enforce linter rules (`flutter_lints`) and wrap data exceptions into `Result<T>`
+  abstractions.
+- **AAA Test Standard**: Enforce Arrange-Act-Assert structure across unit, widget, and integration tests.
+- **Cross-Platform Patrol E2E**: Validate native dialogs and user journeys on Linux, Android, and Windows.
+- **OpenSpec Traceability**: Verify requirements deterministically via `openspec-verify-change`.

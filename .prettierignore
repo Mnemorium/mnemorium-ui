@@ -1,0 +1,11 @@
+.devenv/
+.dart_tool/
+.android/
+.opencode/
+android/
+build/
+linux/
+node_modules/
+openspec/
+web/
+windows/

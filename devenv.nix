@@ -3,13 +3,13 @@
   lib,
   config,
   inputs,
+  multiverse,
   ...
 }:
 
 {
 
-
- languages.dart.enable = true;
+  languages.dart.enable = true;
 
   android = {
     enable = true;
@@ -76,17 +76,79 @@
     export PATH="$NPM_CONFIG_PREFIX/bin:$PATH"
   '';
 
-
   # https://devenv.sh/packages/
-  packages = [ 
-        pkgs.git 
-        pkgs.jdk17
-        pkgs.nodejs
-    ];
+  packages = [
+    pkgs.git
+    pkgs.jdk17
+    pkgs.ls-lint
+    pkgs.markdownlint-cli2
+    pkgs.nodejs
+    pkgs.shellcheck
+    pkgs.shfmt
+    multiverse.nixfmt."1.5.0"
+    multiverse.prettier."3.8.3"
+    multiverse.yamllint."1.37.1"
+  ];
 
   # Pre-commit hooks
 
   git-hooks.hooks = {
+    # === commit message
+    commitizen.enable = true;
+
+    # === shell
+    shellcheck.enable = true;
+    shfmt.enable = true;
+
+    # === nix (this file)
+    nixfmt = {
+      enable = true;
+      package = multiverse.nixfmt."1.5.0";
+      fail_fast = true;
+    };
+
+    # === file/dir names
+    ls-lint = {
+      enable = true;
+      name = "ls-lint";
+      entry = "ls_lint";
+      language = "system";
+      pass_filenames = false;
+      fail_fast = true;
+    };
+
+    # === markdown
+    markdownlint = {
+      enable = true;
+      package = pkgs.markdownlint-cli2;
+      entry = "markdownlint-cli2 '**/*.md'";
+      pass_filenames = false;
+      files = "(.*\\.md$|^\\.markdownlint-cli2\\.jsonc$)";
+      fail_fast = true;
+    };
+
+    prettier = {
+      enable = true;
+      name = "prettier";
+      entry = "prettier --write '**/*.md'";
+      language = "system";
+      types = [ "file" ];
+      pass_filenames = false;
+      files = "(\\.md$|^\\.prettierrc$|(^|/)\\.prettierignore$|(^|/)\\.editorconfig$)";
+      before = [ "markdownlint" ];
+      fail_fast = true;
+    };
+
+    # === yaml
+    yamllint = {
+      enable = true;
+      package = multiverse.yamllint."1.37.1";
+      entry = "yamllint -c .yamllint .";
+      pass_filenames = false;
+      files = "(\\.(yaml|yml)$|^\\.yamllint$)";
+      fail_fast = true;
+    };
+
     # === dart / flutter
     flutter-analyze = {
       enable = true;
@@ -123,6 +185,38 @@
   tasks."lint:flutter" = {
     exec = "flutter analyze --fatal-infos --fatal-warnings";
     description = "Lint the Flutter project with the analyzer";
+  };
+
+  tasks."lint:yaml" = {
+    exec = "yamllint -c .yamllint .";
+    description = "Lint YAML files";
+  };
+
+  tasks."lint:md" = {
+    exec = "markdownlint-cli2 '**/*.md'";
+    description = "Lint Markdown files";
+  };
+
+  tasks."lint:shell" = {
+    exec = "find . -name '*.sh' -not -path './.devenv/*' -not -path './.dart_tool/*' -not -path './build/*' -exec shellcheck {} +";
+    description = "Lint shell scripts";
+  };
+
+  # Formatting
+
+  tasks."fmt:nix" = {
+    exec = "nixfmt devenv.nix";
+    description = "Format this file";
+  };
+
+  tasks."fmt:md" = {
+    exec = "prettier --write '**/*.md'";
+    description = "Format Markdown files";
+  };
+
+  tasks."fmt:shell" = {
+    exec = "find . -name '*.sh' -not -path './.devenv/*' -not -path './.dart_tool/*' -not -path './build/*' -exec shfmt -w {} +";
+    description = "Format shell scripts";
   };
 
   # Build

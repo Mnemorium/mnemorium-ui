@@ -1,0 +1,20 @@
+---
+extends: default
+
+rules:
+  trailing-spaces: disable
+  truthy: disable
+  line-length:
+    max: 120
+ignore: |
+  .devenv/
+  .dart_tool/
+  .android/
+  .opencode/
+  .pre-commit-config.yaml
+  android/
+  build/
+  linux/
+  openspec/
+  web/
+  windows/
