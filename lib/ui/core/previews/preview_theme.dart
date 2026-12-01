@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/widget_previews.dart';
-
-import '../themes/theme.dart';
+import "package:flutter/widget_previews.dart";
+import "package:material_ui/material_ui.dart";
+import "package:ui/ui/core/themes/theme.dart";
 
 /// Applies Mnemorium's Material themes to widget previews.
 ///
@@ -14,11 +13,11 @@ import '../themes/theme.dart';
 /// The previewer's light/dark toggle is exposed through
 /// `MediaQuery.platformBrightnessOf`, so one implementation covers both modes.
 final class MnemoriumPreviewThemeData extends PreviewThemeData {
-  const MnemoriumPreviewThemeData();
+  const new();
 
   @override
   Widget apply(BuildContext context, Widget child) {
-    final isDark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+    final bool isDark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
     return Theme(
       data: isDark ? AppTheme.darkTheme : AppTheme.lightTheme,
       child: child,
@@ -38,8 +37,8 @@ PreviewThemeData mnemoriumPreviewTheme() => const MnemoriumPreviewThemeData();
 /// the real colour scheme, Geist typography, gradients, shadows and semantic
 /// colours without repeating `theme: mnemoriumPreviewTheme`.
 final class MnemoriumPreview extends Preview {
-  const MnemoriumPreview({
-    super.group = 'Mnemorium',
+  const new({
+    super.group = "Mnemorium",
     super.name,
     super.size,
     super.textScaleFactor,

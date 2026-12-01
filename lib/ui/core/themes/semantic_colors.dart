@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+import "package:material_ui/material_ui.dart";
 
-import 'colors.dart';
+import "package:ui/ui/core/themes/colors.dart";
 
 /// Semantic tokens that Material's [ColorScheme] cannot express.
 ///
@@ -10,7 +10,7 @@ import 'colors.dart';
 /// [ThemeData] as a [ThemeExtension] so widgets can stay brightness-agnostic.
 @immutable
 class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
-  const AppSemanticColors({
+  const new({
     required this.muted,
     required this.mutedForeground,
     required this.borderStrong,
@@ -63,7 +63,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
   /// Figma `artwork-1…5` seed colours.
   final List<Color> artwork;
 
-  static final light = AppSemanticColors(
+  static final AppSemanticColors light = AppSemanticColors(
     muted: AppColors.neutral100,
     mutedForeground: AppColors.neutral500,
     borderStrong: AppColors.neutral300,
@@ -88,7 +88,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     artwork: AppColors.lightArtwork,
   );
 
-  static final dark = AppSemanticColors(
+  static final AppSemanticColors dark = AppSemanticColors(
     muted: AppColors.neutral800,
     mutedForeground: AppColors.neutral400,
     borderStrong: AppColors.neutral700,
@@ -131,8 +131,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     Color? onWarningContainer,
     List<Color>? chart,
     List<Color>? artwork,
-  }) {
-    return AppSemanticColors(
+  }) => AppSemanticColors(
       muted: muted ?? this.muted,
       mutedForeground: mutedForeground ?? this.mutedForeground,
       borderStrong: borderStrong ?? this.borderStrong,
@@ -150,7 +149,6 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
       chart: chart ?? this.chart,
       artwork: artwork ?? this.artwork,
     );
-  }
 
   @override
   AppSemanticColors lerp(
@@ -197,10 +195,10 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
   }
 
   static List<Color> _lerpColors(List<Color> a, List<Color> b, double t) {
-    final length = a.length < b.length ? a.length : b.length;
+    final int length = a.length < b.length ? a.length : b.length;
     return List<Color>.generate(
       length,
-      (index) => Color.lerp(a[index], b[index], t)!,
+      (int index) => Color.lerp(a[index], b[index], t)!,
       growable: false,
     );
   }

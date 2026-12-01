@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import "package:material_ui/material_ui.dart";
 
 /// Mnemorium type ramp.
 ///
@@ -14,10 +14,10 @@ import 'package:flutter/material.dart';
 ///   Copying `-2.5` from Figma straight into `letterSpacing` would tighten
 ///   Display/2XL by 2.5px instead of 1.6px.
 abstract final class AppTextStyles {
-  static const fontFamily = 'Geist';
+  static const String fontFamily = "Geist";
 
   /// Figma `Display/2XL` … `Caption`, mapped onto the Material slots.
-  static const textTheme = TextTheme(
+  static const TextTheme textTheme = TextTheme(
     // Display/2XL — 64/68, Bold, -2.5%
     displayLarge: TextStyle(
       fontFamily: fontFamily,
@@ -135,7 +135,7 @@ abstract final class AppTextStyles {
   /// Figma `Overline` — 11/16, SemiBold, +8%, uppercase.
   ///
   /// Material has no `overline` slot, so this is applied explicitly.
-  static const overline = TextStyle(
+  static const TextStyle overline = TextStyle(
     fontFamily: fontFamily,
     fontSize: 11,
     height: 16 / 11,

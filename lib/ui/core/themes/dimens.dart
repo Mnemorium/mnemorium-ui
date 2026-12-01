@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import "package:material_ui/material_ui.dart";
 
 /// Mnemorium dimensions and responsive layout tokens.
 ///
@@ -6,7 +6,15 @@ import 'package:flutter/material.dart';
 /// (`space/*`, `radius/*`, `size/*`) plus a small responsive layer that
 /// follows the Compass sample's `Dimens.of(context)` pattern.
 abstract final class Dimens {
-  const Dimens();
+  const new();
+
+  /// Picks the layout metrics for the current screen width.
+  factory of(BuildContext context) =>
+      switch (MediaQuery.sizeOf(context).width) {
+        < 600 => mobile,
+        < 1024 => tablet,
+        _ => desktop,
+      };
 
   // ── Spacing (Figma `space/*`) ──────────────────────────────────────────
   static const double space0 = 0;
@@ -79,54 +87,46 @@ abstract final class Dimens {
     horizontal: paddingScreenHorizontal,
     vertical: paddingScreenVertical,
   );
-
-  /// Picks the layout metrics for the current screen width.
-  factory Dimens.of(BuildContext context) =>
-      switch (MediaQuery.sizeOf(context).width) {
-        < 600 => mobile,
-        < 1024 => tablet,
-        _ => desktop,
-      };
 }
 
 /// Compact phones.
 final class _DimensMobile extends Dimens {
-  @override
-  final double paddingScreenHorizontal = Dimens.paddingHorizontal;
+  const new();
 
   @override
-  final double paddingScreenVertical = Dimens.paddingVertical;
+  double get paddingScreenHorizontal => Dimens.paddingHorizontal;
 
   @override
-  final double profilePictureSize = 64.0;
+  double get paddingScreenVertical => Dimens.paddingVertical;
 
-  const _DimensMobile();
+  @override
+  double get profilePictureSize => 64;
 }
 
 /// Tablets and small windows.
 final class _DimensTablet extends Dimens {
-  @override
-  final double paddingScreenHorizontal = 32.0;
+  const new();
 
   @override
-  final double paddingScreenVertical = 32.0;
+  double get paddingScreenHorizontal => 32;
 
   @override
-  final double profilePictureSize = 96.0;
+  double get paddingScreenVertical => 32;
 
-  const _DimensTablet();
+  @override
+  double get profilePictureSize => 96;
 }
 
 /// Desktop and web.
 final class _DimensDesktop extends Dimens {
-  @override
-  final double paddingScreenHorizontal = 40.0;
+  const new();
 
   @override
-  final double paddingScreenVertical = 48.0;
+  double get paddingScreenHorizontal => 40;
 
   @override
-  final double profilePictureSize = 128.0;
+  double get paddingScreenVertical => 48;
 
-  const _DimensDesktop();
+  @override
+  double get profilePictureSize => 128;
 }

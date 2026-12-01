@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
+import "package:material_ui/material_ui.dart";
 
-import 'colors.dart';
-import 'dimens.dart';
-import 'gradients.dart';
-import 'semantic_colors.dart';
-import 'typography.dart';
+import "package:ui/ui/core/themes/colors.dart";
+import "package:ui/ui/core/themes/dimens.dart";
+import "package:ui/ui/core/themes/gradients.dart";
+import "package:ui/ui/core/themes/semantic_colors.dart";
+import "package:ui/ui/core/themes/typography.dart";
 
 /// Mnemorium's Material 3 themes.
 ///
@@ -12,13 +12,13 @@ import 'typography.dart';
 /// against `ColorScheme`, `TextTheme`, or the theme extensions works in both
 /// modes without branching on brightness.
 abstract final class AppTheme {
-  static final lightTheme = _build(
+  static final ThemeData lightTheme = _build(
     AppColors.lightColorScheme,
     AppGradients.light,
     AppSemanticColors.light,
   );
 
-  static final darkTheme = _build(
+  static final ThemeData darkTheme = _build(
     AppColors.darkColorScheme,
     AppGradients.dark,
     AppSemanticColors.dark,
@@ -29,38 +29,38 @@ abstract final class AppTheme {
     AppGradients gradients,
     AppSemanticColors semantic,
   ) {
-    final baseText = AppTextStyles.textTheme.apply(
+    final TextTheme baseText = AppTextStyles.textTheme.apply(
       fontFamily: AppTextStyles.fontFamily,
       bodyColor: scheme.onSurface,
       displayColor: scheme.onSurface,
     );
 
     // Caption-level text is the muted role in the design system.
-    final textTheme = baseText.copyWith(
+    final TextTheme textTheme = baseText.copyWith(
       bodySmall: baseText.bodySmall?.copyWith(color: semantic.mutedForeground),
       labelSmall: baseText.labelSmall?.copyWith(
         color: semantic.mutedForeground,
       ),
     );
 
-    final inputBorder = OutlineInputBorder(
+    final OutlineInputBorder inputBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(Dimens.radiusMd),
       borderSide: BorderSide(color: semantic.input),
     );
-    final focusedBorder = OutlineInputBorder(
+    final OutlineInputBorder focusedBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(Dimens.radiusMd),
       borderSide: BorderSide(color: semantic.ring, width: 1.5),
     );
-    final errorBorder = OutlineInputBorder(
+    final OutlineInputBorder errorBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(Dimens.radiusMd),
       borderSide: BorderSide(color: scheme.error),
     );
 
-    final buttonShape = RoundedRectangleBorder(
+    final RoundedRectangleBorder buttonShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(Dimens.radiusMd),
     );
-    final controlSize = const Size(0, Dimens.controlMd);
-    final controlPadding = const EdgeInsets.symmetric(
+    final Size controlSize = const Size(0, Dimens.controlMd);
+    final EdgeInsets controlPadding = const EdgeInsets.symmetric(
       horizontal: Dimens.space5,
       vertical: Dimens.space3,
     );
@@ -79,7 +79,7 @@ abstract final class AppTheme {
         color: scheme.onSurfaceVariant,
         size: Dimens.iconMd,
       ),
-      extensions: [gradients, semantic],
+      extensions: <ThemeExtension<dynamic>>[gradients, semantic],
       appBarTheme: AppBarThemeData(
         backgroundColor: scheme.surface,
         foregroundColor: scheme.onSurface,
@@ -110,14 +110,14 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(Dimens.radiusFull),
         ),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        labelTextStyle: WidgetStateProperty.resolveWith<TextStyle?>((states) {
-          final selected = states.contains(WidgetState.selected);
+        labelTextStyle: WidgetStateProperty.resolveWith<TextStyle?>((Set<WidgetState> states) {
+          final bool selected = states.contains(WidgetState.selected);
           return textTheme.labelMedium?.copyWith(
             color: selected ? scheme.primary : semantic.mutedForeground,
           );
         }),
-        iconTheme: WidgetStateProperty.resolveWith<IconThemeData?>((states) {
-          final selected = states.contains(WidgetState.selected);
+        iconTheme: WidgetStateProperty.resolveWith<IconThemeData?>((Set<WidgetState> states) {
+          final bool selected = states.contains(WidgetState.selected);
           return IconThemeData(
             color: selected ? scheme.primary : semantic.mutedForeground,
             size: Dimens.iconLg,
@@ -360,12 +360,12 @@ abstract final class AppTheme {
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
-          backgroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
-            final selected = states.contains(WidgetState.selected);
+          backgroundColor: WidgetStateProperty.resolveWith<Color?>((Set<WidgetState> states) {
+            final bool selected = states.contains(WidgetState.selected);
             return selected ? scheme.secondaryContainer : Colors.transparent;
           }),
-          foregroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
-            final selected = states.contains(WidgetState.selected);
+          foregroundColor: WidgetStateProperty.resolveWith<Color?>((Set<WidgetState> states) {
+            final bool selected = states.contains(WidgetState.selected);
             return selected
                 ? scheme.onSecondaryContainer
                 : semantic.mutedForeground;
@@ -433,22 +433,22 @@ abstract final class AppTheme {
         trackHeight: Dimens.space2,
       ),
       switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith<Color?>((states) {
-          final selected = states.contains(WidgetState.selected);
+        thumbColor: WidgetStateProperty.resolveWith<Color?>((Set<WidgetState> states) {
+          final bool selected = states.contains(WidgetState.selected);
           return selected ? scheme.onPrimary : scheme.onSurfaceVariant;
         }),
-        trackColor: WidgetStateProperty.resolveWith<Color?>((states) {
-          final selected = states.contains(WidgetState.selected);
+        trackColor: WidgetStateProperty.resolveWith<Color?>((Set<WidgetState> states) {
+          final bool selected = states.contains(WidgetState.selected);
           return selected ? scheme.primary : scheme.surfaceContainerHighest;
         }),
-        trackOutlineColor: WidgetStateProperty.resolveWith<Color?>((states) {
-          final selected = states.contains(WidgetState.selected);
+        trackOutlineColor: WidgetStateProperty.resolveWith<Color?>((Set<WidgetState> states) {
+          final bool selected = states.contains(WidgetState.selected);
           return selected ? Colors.transparent : scheme.outline;
         }),
       ),
       checkboxTheme: CheckboxThemeData(
-        fillColor: WidgetStateProperty.resolveWith<Color?>((states) {
-          final selected = states.contains(WidgetState.selected);
+        fillColor: WidgetStateProperty.resolveWith<Color?>((Set<WidgetState> states) {
+          final bool selected = states.contains(WidgetState.selected);
           return selected ? scheme.primary : Colors.transparent;
         }),
         checkColor: WidgetStatePropertyAll<Color?>(scheme.onPrimary),
@@ -458,8 +458,8 @@ abstract final class AppTheme {
         ),
       ),
       radioTheme: RadioThemeData(
-        fillColor: WidgetStateProperty.resolveWith<Color?>((states) {
-          final selected = states.contains(WidgetState.selected);
+        fillColor: WidgetStateProperty.resolveWith<Color?>((Set<WidgetState> states) {
+          final bool selected = states.contains(WidgetState.selected);
           return selected ? scheme.primary : scheme.onSurfaceVariant;
         }),
       ),

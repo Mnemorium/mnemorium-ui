@@ -84,10 +84,51 @@
         pkgs.nodejs
     ];
 
+  # Pre-commit hooks
+
+  git-hooks.hooks = {
+    # === dart / flutter
+    flutter-analyze = {
+      enable = true;
+      name = "flutter analyze";
+      entry = "flutter analyze --fatal-infos --fatal-warnings";
+      language = "system";
+      # The analyzer always runs on the whole package.
+      pass_filenames = false;
+      files = "(\\.dart$|^pubspec\\.(yaml|lock)$|^analysis_options\\.yaml$|^assets/.*)";
+      fail_fast = true;
+    };
+
+    flutter-build = {
+      enable = true;
+      name = "flutter build web";
+      entry = "flutter build web --release";
+      language = "system";
+      # The build always compiles the whole app.
+      pass_filenames = false;
+      files = "(\\.dart$|^pubspec\\.(yaml|lock)$|^analysis_options\\.yaml$|^web/.*|^assets/.*)";
+      fail_fast = true;
+    };
+  };
+
   # Tooling
 
   tasks."setup:openspec" = {
     exec = "npm install -g --prefix \"$NPM_CONFIG_PREFIX\" @fission-ai/openspec@latest";
     description = "Install the OpenSpec CLI globally into the devenv state prefix";
+  };
+
+  # Linting
+
+  tasks."lint:flutter" = {
+    exec = "flutter analyze --fatal-infos --fatal-warnings";
+    description = "Lint the Flutter project with the analyzer";
+  };
+
+  # Build
+
+  tasks."build:web" = {
+    exec = "flutter build web --release";
+    description = "Build the Flutter web bundle";
   };
 }

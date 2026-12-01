@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
-
-import '../themes/themes.dart';
-import 'preview_theme.dart';
+import "package:flutter/foundation.dart";
+import "package:material_ui/material_ui.dart";
+import "package:ui/ui/core/previews/preview_theme.dart";
+import "package:ui/ui/core/themes/themes.dart";
 
 // ---------------------------------------------------------------------------
 // Foundations gallery
@@ -13,29 +13,29 @@ import 'preview_theme.dart';
 // Each group gets its own preview so the previewer grid stays readable and
 // changes to one token layer can be reviewed in isolation.
 
-@MnemoriumPreview(group: 'Foundations', name: 'Colours', size: Size(1240, 1020))
+@MnemoriumPreview(group: "Foundations", name: "Colours", size: Size(1240, 1020))
 Widget coloursPreview() => const _ColoursGallery();
 
 @MnemoriumPreview(
-  group: 'Foundations',
-  name: 'Typography',
+  group: "Foundations",
+  name: "Typography",
   size: Size(900, 1320),
 )
 Widget typographyPreview() => const _TypographyGallery();
 
 @MnemoriumPreview(
-  group: 'Foundations',
-  name: 'Gradients',
+  group: "Foundations",
+  name: "Gradients",
   size: Size(1240, 900),
 )
 Widget gradientsPreview() => const _GradientsGallery();
 
-@MnemoriumPreview(group: 'Foundations', name: 'Shadows', size: Size(1000, 720))
+@MnemoriumPreview(group: "Foundations", name: "Shadows", size: Size(1000, 720))
 Widget shadowsPreview() => const _ShadowsGallery();
 
 @MnemoriumPreview(
-  group: 'Foundations',
-  name: 'Spacing, radii & sizes',
+  group: "Foundations",
+  name: "Spacing, radii & sizes",
   size: Size(1000, 860),
 )
 Widget dimensPreview() => const _DimensGallery();
@@ -50,8 +50,8 @@ Widget _page(
   List<Widget> children, {
   String? description,
 }) {
-  final text = context.text;
-  final muted = context.semanticColors.mutedForeground;
+  final TextTheme text = context.text;
+  final Color muted = context.semanticColors.mutedForeground;
 
   return Material(
     color: context.colors.surface,
@@ -59,9 +59,9 @@ Widget _page(
       padding: const EdgeInsets.all(Dimens.space8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+        children: <Widget>[
           Text(title, style: text.headlineMedium),
-          if (description != null) ...[
+          if (description != null) ...<Widget>[
             const SizedBox(height: Dimens.space2),
             Text(description, style: text.bodyMedium?.copyWith(color: muted)),
           ],
@@ -73,12 +73,11 @@ Widget _page(
   );
 }
 
-Widget _section(BuildContext context, String title, List<Widget> children) {
-  return Padding(
+Widget _section(BuildContext context, String title, List<Widget> children) => Padding(
     padding: const EdgeInsets.only(bottom: Dimens.space8),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+      children: <Widget>[
         Text(title, style: context.text.titleLarge),
         const SizedBox(height: Dimens.space2),
         Divider(color: context.colors.outlineVariant, height: 1),
@@ -87,7 +86,6 @@ Widget _section(BuildContext context, String title, List<Widget> children) {
       ],
     ),
   );
-}
 
 String _hex(Color color) =>
     '#${color.toARGB32().toRadixString(16).padLeft(8, '0').toUpperCase()}';
@@ -97,112 +95,110 @@ String _hex(Color color) =>
 // ---------------------------------------------------------------------------
 
 class _ColoursGallery extends StatelessWidget {
-  const _ColoursGallery();
+  const new();
 
   @override
   Widget build(BuildContext context) {
-    final scheme = context.colors;
-    final semantic = context.semanticColors;
+    final ColorScheme scheme = context.colors;
+    final AppSemanticColors semantic = context.semanticColors;
 
-    final schemeSwatches = <(String, Color)>[
-      ('primary', scheme.primary),
-      ('onPrimary', scheme.onPrimary),
-      ('primaryContainer', scheme.primaryContainer),
-      ('onPrimaryContainer', scheme.onPrimaryContainer),
-      ('secondary', scheme.secondary),
-      ('onSecondary', scheme.onSecondary),
-      ('secondaryContainer', scheme.secondaryContainer),
-      ('onSecondaryContainer', scheme.onSecondaryContainer),
-      ('tertiary', scheme.tertiary),
-      ('onTertiary', scheme.onTertiary),
-      ('error', scheme.error),
-      ('onError', scheme.onError),
-      ('errorContainer', scheme.errorContainer),
-      ('onErrorContainer', scheme.onErrorContainer),
-      ('surface', scheme.surface),
-      ('onSurface', scheme.onSurface),
-      ('surfaceContainerLowest', scheme.surfaceContainerLowest),
-      ('surfaceContainerLow', scheme.surfaceContainerLow),
-      ('surfaceContainer', scheme.surfaceContainer),
-      ('surfaceContainerHigh', scheme.surfaceContainerHigh),
-      ('surfaceContainerHighest', scheme.surfaceContainerHighest),
-      ('onSurfaceVariant', scheme.onSurfaceVariant),
-      ('outline', scheme.outline),
-      ('outlineVariant', scheme.outlineVariant),
-      ('inverseSurface', scheme.inverseSurface),
-      ('onInverseSurface', scheme.onInverseSurface),
-      ('inversePrimary', scheme.inversePrimary),
-      ('shadow', scheme.shadow),
+    final List<(String, Color)> schemeSwatches = <(String, Color)>[
+      ("primary", scheme.primary),
+      ("onPrimary", scheme.onPrimary),
+      ("primaryContainer", scheme.primaryContainer),
+      ("onPrimaryContainer", scheme.onPrimaryContainer),
+      ("secondary", scheme.secondary),
+      ("onSecondary", scheme.onSecondary),
+      ("secondaryContainer", scheme.secondaryContainer),
+      ("onSecondaryContainer", scheme.onSecondaryContainer),
+      ("tertiary", scheme.tertiary),
+      ("onTertiary", scheme.onTertiary),
+      ("error", scheme.error),
+      ("onError", scheme.onError),
+      ("errorContainer", scheme.errorContainer),
+      ("onErrorContainer", scheme.onErrorContainer),
+      ("surface", scheme.surface),
+      ("onSurface", scheme.onSurface),
+      ("surfaceContainerLowest", scheme.surfaceContainerLowest),
+      ("surfaceContainerLow", scheme.surfaceContainerLow),
+      ("surfaceContainer", scheme.surfaceContainer),
+      ("surfaceContainerHigh", scheme.surfaceContainerHigh),
+      ("surfaceContainerHighest", scheme.surfaceContainerHighest),
+      ("onSurfaceVariant", scheme.onSurfaceVariant),
+      ("outline", scheme.outline),
+      ("outlineVariant", scheme.outlineVariant),
+      ("inverseSurface", scheme.inverseSurface),
+      ("onInverseSurface", scheme.onInverseSurface),
+      ("inversePrimary", scheme.inversePrimary),
+      ("shadow", scheme.shadow),
     ];
 
-    final semanticSwatches = <(String, Color)>[
-      ('muted', semantic.muted),
-      ('mutedForeground', semantic.mutedForeground),
-      ('borderStrong', semantic.borderStrong),
-      ('input', semantic.input),
-      ('ring', semantic.ring),
-      ('overlay', semantic.overlay),
-      ('success', semantic.success),
-      ('onSuccess', semantic.onSuccess),
-      ('successContainer', semantic.successContainer),
-      ('onSuccessContainer', semantic.onSuccessContainer),
-      ('warning', semantic.warning),
-      ('onWarning', semantic.onWarning),
-      ('warningContainer', semantic.warningContainer),
-      ('onWarningContainer', semantic.onWarningContainer),
+    final List<(String, Color)> semanticSwatches = <(String, Color)>[
+      ("muted", semantic.muted),
+      ("mutedForeground", semantic.mutedForeground),
+      ("borderStrong", semantic.borderStrong),
+      ("input", semantic.input),
+      ("ring", semantic.ring),
+      ("overlay", semantic.overlay),
+      ("success", semantic.success),
+      ("onSuccess", semantic.onSuccess),
+      ("successContainer", semantic.successContainer),
+      ("onSuccessContainer", semantic.onSuccessContainer),
+      ("warning", semantic.warning),
+      ("onWarning", semantic.onWarning),
+      ("warningContainer", semantic.warningContainer),
+      ("onWarningContainer", semantic.onWarningContainer),
     ];
 
     return _page(
       context,
-      'Colours',
-      [
-        _section(context, 'ColorScheme', [_swatches(context, schemeSwatches)]),
-        _section(context, 'Semantic', [_swatches(context, semanticSwatches)]),
-        _section(context, 'Chart', [
-          _swatches(context, [
-            for (var i = 0; i < semantic.chart.length; i++)
-              ('chart-${i + 1}', semantic.chart[i]),
+      "Colours",
+      <Widget>[
+        _section(context, "ColorScheme", <Widget>[_swatches(context, schemeSwatches)]),
+        _section(context, "Semantic", <Widget>[_swatches(context, semanticSwatches)]),
+        _section(context, "Chart", <Widget>[
+          _swatches(context, <(String, Color)>[
+            for (int i = 0; i < semantic.chart.length; i++)
+              ("chart-${i + 1}", semantic.chart[i]),
           ]),
         ]),
-        _section(context, 'Artwork', [
-          _swatches(context, [
-            for (var i = 0; i < semantic.artwork.length; i++)
-              ('artwork-${i + 1}', semantic.artwork[i]),
+        _section(context, "Artwork", <Widget>[
+          _swatches(context, <(String, Color)>[
+            for (int i = 0; i < semantic.artwork.length; i++)
+              ("artwork-${i + 1}", semantic.artwork[i]),
           ]),
         ]),
       ],
       description:
-          'Figma Theme/Light and Theme/Dark collections, read through '
-          'Theme.of(context). Toggle the previewer brightness to compare modes.',
+          "Figma Theme/Light and Theme/Dark collections, read through "
+          "Theme.of(context). Toggle the previewer brightness to compare modes.",
     );
   }
 
-  Widget _swatches(BuildContext context, List<(String, Color)> swatches) {
-    return Wrap(
+  Widget _swatches(BuildContext context, List<(String, Color)> swatches) => Wrap(
       spacing: Dimens.space5,
       runSpacing: Dimens.space5,
-      children: [
-        for (final (name, color) in swatches) _Swatch(name: name, color: color),
+      children: <Widget>[
+        for (final (String name, Color color) in swatches) _Swatch(name: name, color: color),
       ],
     );
-  }
 }
 
 class _Swatch extends StatelessWidget {
-  const _Swatch({required this.name, required this.color});
+  const new({required this.name, required this.color});
 
   final String name;
   final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final text = context.text;
+    final TextTheme text = context.text;
 
     return SizedBox(
       width: 168,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+        children: <Widget>[
           Container(
             height: 64,
             decoration: BoxDecoration(
@@ -223,6 +219,14 @@ class _Swatch extends StatelessWidget {
       ),
     );
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(StringProperty("name", name))
+      ..add(ColorProperty("color", color));
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -230,51 +234,51 @@ class _Swatch extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _TypographyGallery extends StatelessWidget {
-  const _TypographyGallery();
+  const new();
 
   @override
   Widget build(BuildContext context) {
-    final text = context.text;
-    final muted = context.semanticColors.mutedForeground;
+    final TextTheme text = context.text;
+    final Color muted = context.semanticColors.mutedForeground;
 
-    final styles = <(String, TextStyle?)>[
-      ('displayLarge · 64/68 · Bold', text.displayLarge),
-      ('displayMedium · 48/52 · Bold', text.displayMedium),
-      ('displaySmall · 36/42 · SemiBold', text.displaySmall),
-      ('headlineLarge · 30/38 · SemiBold', text.headlineLarge),
-      ('headlineMedium · 24/32 · SemiBold', text.headlineMedium),
-      ('headlineSmall · 20/28 · Medium', text.headlineSmall),
-      ('titleLarge · 18/26 · Medium', text.titleLarge),
-      ('titleMedium · 15/22 · Medium', text.titleMedium),
-      ('bodyLarge · 16/26 · Regular', text.bodyLarge),
-      ('bodyMedium · 14/22 · Regular', text.bodyMedium),
-      ('bodySmall · 13/20 · Regular', text.bodySmall),
-      ('labelLarge · 14/20 · Medium', text.labelLarge),
-      ('labelMedium · 12/16 · Medium', text.labelMedium),
-      ('labelSmall · 12/16 · Regular', text.labelSmall),
-      ('overline · 11/16 · SemiBold', context.overline),
+    final List<(String, TextStyle?)> styles = <(String, TextStyle?)>[
+      ("displayLarge · 64/68 · Bold", text.displayLarge),
+      ("displayMedium · 48/52 · Bold", text.displayMedium),
+      ("displaySmall · 36/42 · SemiBold", text.displaySmall),
+      ("headlineLarge · 30/38 · SemiBold", text.headlineLarge),
+      ("headlineMedium · 24/32 · SemiBold", text.headlineMedium),
+      ("headlineSmall · 20/28 · Medium", text.headlineSmall),
+      ("titleLarge · 18/26 · Medium", text.titleLarge),
+      ("titleMedium · 15/22 · Medium", text.titleMedium),
+      ("bodyLarge · 16/26 · Regular", text.bodyLarge),
+      ("bodyMedium · 14/22 · Regular", text.bodyMedium),
+      ("bodySmall · 13/20 · Regular", text.bodySmall),
+      ("labelLarge · 14/20 · Medium", text.labelLarge),
+      ("labelMedium · 12/16 · Medium", text.labelMedium),
+      ("labelSmall · 12/16 · Regular", text.labelSmall),
+      ("overline · 11/16 · SemiBold", context.overline),
     ];
 
     return _page(
       context,
-      'Typography',
-      [
-        for (final (name, style) in styles)
+      "Typography",
+      <Widget>[
+        for (final (String name, TextStyle? style) in styles)
           Padding(
             padding: const EdgeInsets.only(bottom: Dimens.space5),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+              children: <Widget>[
                 Text(name, style: text.labelSmall?.copyWith(color: muted)),
                 const SizedBox(height: Dimens.space1),
-                Text('Mnemorium — The quick brown fox 128', style: style),
+                Text("Mnemorium — The quick brown fox 128", style: style),
               ],
             ),
           ),
       ],
       description:
-          'Geist ramp from Figma 01 · Foundations, mapped onto Material '
-          'text slots. Line heights are multipliers and tracking is in px.',
+          "Geist ramp from Figma 01 · Foundations, mapped onto Material "
+          "text slots. Line heights are multipliers and tracking is in px.",
     );
   }
 }
@@ -284,58 +288,58 @@ class _TypographyGallery extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _GradientsGallery extends StatelessWidget {
-  const _GradientsGallery();
+  const new();
 
   @override
   Widget build(BuildContext context) {
-    final gradients = context.gradients;
+    final AppGradients gradients = context.gradients;
 
     return _page(
       context,
-      'Gradients',
-      [
-        _section(context, 'Interface', [
+      "Gradients",
+      <Widget>[
+        _section(context, "Interface", <Widget>[
           Wrap(
             spacing: Dimens.space5,
             runSpacing: Dimens.space5,
-            children: [
-              _GradientTile(name: 'hero', gradient: gradients.hero),
-              _GradientTile(name: 'brand', gradient: gradients.brand),
-              _GradientTile(name: 'avatar', gradient: gradients.avatar),
+            children: <Widget>[
+              _GradientTile(name: "hero", gradient: gradients.hero),
+              _GradientTile(name: "brand", gradient: gradients.brand),
+              _GradientTile(name: "avatar", gradient: gradients.avatar),
             ],
           ),
         ]),
-        _section(context, 'Scrims', [
+        _section(context, "Scrims", <Widget>[
           Wrap(
             spacing: Dimens.space5,
             runSpacing: Dimens.space5,
-            children: [
+            children: <Widget>[
               _GradientTile(
-                name: 'scrim',
+                name: "scrim",
                 gradient: gradients.scrim,
                 underlay: gradients.brand,
               ),
               _GradientTile(
-                name: 'posterScrim',
+                name: "posterScrim",
                 gradient: gradients.posterScrim,
                 underlay: gradients.hero,
               ),
               _GradientTile(
-                name: 'posterScrimSoft',
+                name: "posterScrimSoft",
                 gradient: gradients.posterScrimSoft,
                 underlay: gradients.hero,
               ),
             ],
           ),
         ]),
-        _section(context, 'Artwork palette', [
+        _section(context, "Artwork palette", <Widget>[
           Wrap(
             spacing: Dimens.space5,
             runSpacing: Dimens.space5,
-            children: [
-              for (var i = 0; i < gradients.artwork.length; i++)
+            children: <Widget>[
+              for (int i = 0; i < gradients.artwork.length; i++)
                 _GradientTile(
-                  name: 'artwork-${i + 1}',
+                  name: "artwork-${i + 1}",
                   gradient: gradients.artwork[i],
                 ),
             ],
@@ -343,14 +347,14 @@ class _GradientsGallery extends StatelessWidget {
         ]),
       ],
       description:
-          'Paint styles sampled from the Figma screens. Scrims are shown over '
-          'a hero/brand gradient so their alpha ramp is visible.',
+          "Paint styles sampled from the Figma screens. Scrims are shown over "
+          "a hero/brand gradient so their alpha ramp is visible.",
     );
   }
 }
 
 class _GradientTile extends StatelessWidget {
-  const _GradientTile({
+  const new({
     required this.name,
     required this.gradient,
     this.underlay,
@@ -362,13 +366,13 @@ class _GradientTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(Dimens.radiusLg);
+    final BorderRadius radius = BorderRadius.circular(Dimens.radiusLg);
 
     return SizedBox(
       width: 340,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+        children: <Widget>[
           Container(
             height: 120,
             decoration: BoxDecoration(
@@ -389,6 +393,15 @@ class _GradientTile extends StatelessWidget {
       ),
     );
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(StringProperty("name", name))
+      ..add(DiagnosticsProperty<Gradient?>("gradient", gradient))
+      ..add(DiagnosticsProperty<Gradient?>("underlay", underlay));
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -396,46 +409,43 @@ class _GradientTile extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _ShadowsGallery extends StatelessWidget {
-  const _ShadowsGallery();
+  const new();
 
   @override
-  Widget build(BuildContext context) {
-    return _page(
+  Widget build(BuildContext context) => _page(
       context,
-      'Shadows',
-      [
-        Wrap(
+      "Shadows",
+      <Widget>[
+        const Wrap(
           spacing: Dimens.space8,
           runSpacing: Dimens.space8,
-          children: const [
-            _ShadowTile(name: 'Shadow/SM', shadows: AppShadows.sm),
-            _ShadowTile(name: 'Shadow/MD', shadows: AppShadows.md),
-            _ShadowTile(name: 'Shadow/LG', shadows: AppShadows.lg),
-            _ShadowTile(name: 'Shadow/XL', shadows: AppShadows.xl),
-            _ShadowTile(name: 'Glow/Accent', shadows: AppShadows.accentGlow),
+          children: <Widget>[
+            _ShadowTile(name: "Shadow/SM", shadows: AppShadows.sm),
+            _ShadowTile(name: "Shadow/MD", shadows: AppShadows.md),
+            _ShadowTile(name: "Shadow/LG", shadows: AppShadows.lg),
+            _ShadowTile(name: "Shadow/XL", shadows: AppShadows.xl),
+            _ShadowTile(name: "Glow/Accent", shadows: AppShadows.accentGlow),
           ],
         ),
       ],
       description:
-          'Figma effect styles. Flutter has no global shadow theme, so widgets '
-          'pass these lists to BoxDecoration or Material.',
+          "Figma effect styles. Flutter has no global shadow theme, so widgets "
+          "pass these lists to BoxDecoration or Material.",
     );
-  }
 }
 
 class _ShadowTile extends StatelessWidget {
-  const _ShadowTile({required this.name, required this.shadows});
+  const new({required this.name, required this.shadows});
 
   final String name;
   final List<BoxShadow> shadows;
 
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
+  Widget build(BuildContext context) => SizedBox(
       width: 220,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+        children: <Widget>[
           Container(
             height: 96,
             decoration: BoxDecoration(
@@ -449,6 +459,13 @@ class _ShadowTile extends StatelessWidget {
         ],
       ),
     );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(StringProperty("name", name))
+      ..add(IterableProperty<BoxShadow>("shadows", shadows));
   }
 }
 
@@ -457,11 +474,11 @@ class _ShadowTile extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _DimensGallery extends StatelessWidget {
-  const _DimensGallery();
+  const new();
 
   @override
   Widget build(BuildContext context) {
-    const spaces = <double>[
+    const List<double> spaces = <double>[
       Dimens.space1,
       Dimens.space2,
       Dimens.space3,
@@ -478,7 +495,7 @@ class _DimensGallery extends StatelessWidget {
       Dimens.space14,
     ];
 
-    const radii = <double>[
+    const List<double> radii = <double>[
       Dimens.radiusXs,
       Dimens.radiusSm,
       Dimens.radiusMd,
@@ -488,67 +505,67 @@ class _DimensGallery extends StatelessWidget {
       Dimens.radiusFull,
     ];
 
-    const sizes = <(String, double)>[
-      ('topbar', Dimens.topbar),
-      ('row', Dimens.row),
-      ('rowCompact', Dimens.rowCompact),
-      ('controlSm', Dimens.controlSm),
-      ('controlMd', Dimens.controlMd),
-      ('controlLg', Dimens.controlLg),
-      ('iconSm', Dimens.iconSm),
-      ('iconMd', Dimens.iconMd),
-      ('iconLg', Dimens.iconLg),
-      ('avatar', Dimens.avatar),
-      ('sidebar', Dimens.sidebar),
-      ('sidebarCollapsed', Dimens.sidebarCollapsed),
+    const List<(String, double)> sizes = <(String, double)>[
+      ("topbar", Dimens.topbar),
+      ("row", Dimens.row),
+      ("rowCompact", Dimens.rowCompact),
+      ("controlSm", Dimens.controlSm),
+      ("controlMd", Dimens.controlMd),
+      ("controlLg", Dimens.controlLg),
+      ("iconSm", Dimens.iconSm),
+      ("iconMd", Dimens.iconMd),
+      ("iconLg", Dimens.iconLg),
+      ("avatar", Dimens.avatar),
+      ("sidebar", Dimens.sidebar),
+      ("sidebarCollapsed", Dimens.sidebarCollapsed),
     ];
 
     return _page(
       context,
-      'Spacing, radii & sizes',
-      [
-        _section(context, 'Spacing (space/*)', [
-          for (final value in spaces) _SpaceRow(value: value),
+      "Spacing, radii & sizes",
+      <Widget>[
+        _section(context, "Spacing (space/*)", <Widget>[
+          for (final double value in spaces) _SpaceRow(value: value),
         ]),
-        _section(context, 'Radii (radius/*)', [
+        _section(context, "Radii (radius/*)", <Widget>[
           Wrap(
             spacing: Dimens.space5,
             runSpacing: Dimens.space5,
-            children: [for (final radius in radii) _RadiusTile(radius: radius)],
+            children: <Widget>[for (final double radius in radii) _RadiusTile(radius: radius)],
           ),
         ]),
-        _section(context, 'Sizes (size/*)', [
+        _section(context, "Sizes (size/*)", <Widget>[
           Wrap(
             spacing: Dimens.space5,
             runSpacing: Dimens.space5,
-            children: [
-              for (final (name, value) in sizes)
+            children: <Widget>[
+              for (final (String name, double value) in sizes)
                 _SizeChip(name: name, value: value),
             ],
           ),
         ]),
       ],
       description:
-          'Scale variables from Figma. Responsive screen padding and profile '
-          'picture size come from Dimens.of(context).',
+          "Scale variables from Figma. Responsive screen padding and profile "
+          "picture size come from Dimens.of(context).",
     );
   }
 }
 
 class _SpaceRow extends StatelessWidget {
-  const _SpaceRow({required this.value});
+  const new({required this.value});
 
   final double value;
 
   @override
   Widget build(BuildContext context) {
-    final text = context.text;
-    final muted = context.semanticColors.mutedForeground;
+    final TextTheme text = context.text;
+    final Color muted = context.semanticColors.mutedForeground;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: Dimens.space2),
       child: Row(
-        children: [
+        children: <Widget>[
           SizedBox(
             width: 64,
             child: Text(
@@ -568,17 +585,22 @@ class _SpaceRow extends StatelessWidget {
       ),
     );
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(DoubleProperty("value", value));
+  }
 }
 
 class _RadiusTile extends StatelessWidget {
-  const _RadiusTile({required this.radius});
+  const new({required this.radius});
 
   final double radius;
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
+  Widget build(BuildContext context) => Column(
+      children: <Widget>[
         Container(
           width: 88,
           height: 72,
@@ -589,23 +611,28 @@ class _RadiusTile extends StatelessWidget {
         ),
         const SizedBox(height: Dimens.space2),
         Text(
-          radius >= Dimens.radiusFull ? 'full' : radius.toStringAsFixed(0),
+          radius >= Dimens.radiusFull ? "full" : radius.toStringAsFixed(0),
           style: context.text.labelSmall,
         ),
       ],
     );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(DoubleProperty("radius", radius));
   }
 }
 
 class _SizeChip extends StatelessWidget {
-  const _SizeChip({required this.name, required this.value});
+  const new({required this.name, required this.value});
 
   final String name;
   final double value;
 
   @override
   Widget build(BuildContext context) {
-    final text = context.text;
+    final TextTheme text = context.text;
 
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -619,7 +646,7 @@ class _SizeChip extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+        children: <Widget>[
           Text(name, style: text.labelMedium),
           Text(
             value.toStringAsFixed(0),
@@ -630,5 +657,13 @@ class _SizeChip extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(StringProperty("name", name))
+      ..add(DoubleProperty("value", value));
   }
 }
