@@ -1,0 +1,4 @@
+title = "Mnemorium UI Betterleaks config"
+
+[extend]
+useDefault = true

@@ -53,9 +53,13 @@ void main() {
     });
 
     test("both themes register the custom extensions", () {
-      for (final ThemeData theme in <ThemeData>[AppTheme.lightTheme, AppTheme.darkTheme]) {
+      for (final ThemeData theme in <ThemeData>[
+        AppTheme.lightTheme,
+        AppTheme.darkTheme,
+      ]) {
         final AppGradients? gradients = theme.extension<AppGradients>();
-        final AppSemanticColors? semantic = theme.extension<AppSemanticColors>();
+        final AppSemanticColors? semantic = theme
+            .extension<AppSemanticColors>();
 
         expect(gradients, isNotNull);
         expect(semantic, isNotNull);
@@ -66,7 +70,10 @@ void main() {
     });
 
     test("theme extension lerp keeps the palettes", () {
-      final AppSemanticColors lerped = AppSemanticColors.light.lerp(AppSemanticColors.dark, 0.5);
+      final AppSemanticColors lerped = AppSemanticColors.light.lerp(
+        AppSemanticColors.dark,
+        0.5,
+      );
 
       expect(lerped.chart, hasLength(5));
       expect(lerped.artwork, hasLength(5));
@@ -75,7 +82,9 @@ void main() {
   });
 
   group("Dimens", () {
-    testWidgets("resolves mobile, tablet and desktop metrics", (WidgetTester tester) async {
+    testWidgets("resolves mobile, tablet and desktop metrics", (
+      WidgetTester tester,
+    ) async {
       Future<Dimens> dimensFor(double width) async {
         late Dimens result;
         await tester.pumpWidget(
@@ -109,7 +118,9 @@ void main() {
 
     expect(find.text("Hello, world!"), findsOneWidget);
 
-    final MaterialApp app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    final MaterialApp app = tester.widget<MaterialApp>(
+      find.byType(MaterialApp),
+    );
     expect(app.themeMode, ThemeMode.dark);
     expect(app.theme, AppTheme.lightTheme);
     expect(app.darkTheme, AppTheme.darkTheme);

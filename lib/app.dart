@@ -11,11 +11,11 @@ class MnemoriumApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-      title: "Mnemorium",
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.dark,
-      home: const Scaffold(body: Center(child: Text("Hello, world!"))),
-    );
+    title: "Mnemorium",
+    debugShowCheckedModeBanner: false,
+    theme: AppTheme.lightTheme,
+    darkTheme: AppTheme.darkTheme,
+    themeMode: ThemeMode.dark,
+    home: const Scaffold(body: Center(child: Text("Hello, world!"))),
+  );
 }

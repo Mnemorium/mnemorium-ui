@@ -84,7 +84,7 @@ using the `dart` generator target.
 
 #### Configuration Script
 
-The generator is wrapped in `scripts/generate_api.sh`:
+The generator is wrapped in `script/generate_api.sh`:
 
 ```bash
 #!/usr/bin/env bash
@@ -547,7 +547,7 @@ every pull request.
 
 ```text
 [ Developer Local Loop ]
-  +- 1. Generate DTOs and Golden Fixtures (./scripts/generate_api.sh)
+  +- 1. Generate DTOs and Golden Fixtures (./script/generate_api.sh)
   +- 2. Run unit and widget tests (flutter test)
   +- 3. Verify OpenSpec requirements (openspec-verify-change)
         |

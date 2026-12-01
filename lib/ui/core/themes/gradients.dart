@@ -122,14 +122,14 @@ class AppGradients extends ThemeExtension<AppGradients> {
     LinearGradient? avatar,
     List<LinearGradient>? artwork,
   }) => AppGradients(
-      hero: hero ?? this.hero,
-      scrim: scrim ?? this.scrim,
-      posterScrim: posterScrim ?? this.posterScrim,
-      posterScrimSoft: posterScrimSoft ?? this.posterScrimSoft,
-      brand: brand ?? this.brand,
-      avatar: avatar ?? this.avatar,
-      artwork: artwork ?? this.artwork,
-    );
+    hero: hero ?? this.hero,
+    scrim: scrim ?? this.scrim,
+    posterScrim: posterScrim ?? this.posterScrim,
+    posterScrimSoft: posterScrimSoft ?? this.posterScrimSoft,
+    brand: brand ?? this.brand,
+    avatar: avatar ?? this.avatar,
+    artwork: artwork ?? this.artwork,
+  );
 
   @override
   AppGradients lerp(covariant ThemeExtension<AppGradients>? other, double t) {

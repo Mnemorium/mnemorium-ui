@@ -73,19 +73,20 @@ Widget _page(
   );
 }
 
-Widget _section(BuildContext context, String title, List<Widget> children) => Padding(
-    padding: const EdgeInsets.only(bottom: Dimens.space8),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(title, style: context.text.titleLarge),
-        const SizedBox(height: Dimens.space2),
-        Divider(color: context.colors.outlineVariant, height: 1),
-        const SizedBox(height: Dimens.space5),
-        ...children,
-      ],
-    ),
-  );
+Widget _section(BuildContext context, String title, List<Widget> children) =>
+    Padding(
+      padding: const EdgeInsets.only(bottom: Dimens.space8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(title, style: context.text.titleLarge),
+          const SizedBox(height: Dimens.space2),
+          Divider(color: context.colors.outlineVariant, height: 1),
+          const SizedBox(height: Dimens.space5),
+          ...children,
+        ],
+      ),
+    );
 
 String _hex(Color color) =>
     '#${color.toARGB32().toRadixString(16).padLeft(8, '0').toUpperCase()}';
@@ -154,8 +155,12 @@ class _ColoursGallery extends StatelessWidget {
       context,
       "Colours",
       <Widget>[
-        _section(context, "ColorScheme", <Widget>[_swatches(context, schemeSwatches)]),
-        _section(context, "Semantic", <Widget>[_swatches(context, semanticSwatches)]),
+        _section(context, "ColorScheme", <Widget>[
+          _swatches(context, schemeSwatches),
+        ]),
+        _section(context, "Semantic", <Widget>[
+          _swatches(context, semanticSwatches),
+        ]),
         _section(context, "Chart", <Widget>[
           _swatches(context, <(String, Color)>[
             for (int i = 0; i < semantic.chart.length; i++)
@@ -175,13 +180,15 @@ class _ColoursGallery extends StatelessWidget {
     );
   }
 
-  Widget _swatches(BuildContext context, List<(String, Color)> swatches) => Wrap(
-      spacing: Dimens.space5,
-      runSpacing: Dimens.space5,
-      children: <Widget>[
-        for (final (String name, Color color) in swatches) _Swatch(name: name, color: color),
-      ],
-    );
+  Widget _swatches(BuildContext context, List<(String, Color)> swatches) =>
+      Wrap(
+        spacing: Dimens.space5,
+        runSpacing: Dimens.space5,
+        children: <Widget>[
+          for (final (String name, Color color) in swatches)
+            _Swatch(name: name, color: color),
+        ],
+      );
 }
 
 class _Swatch extends StatelessWidget {
@@ -354,11 +361,7 @@ class _GradientsGallery extends StatelessWidget {
 }
 
 class _GradientTile extends StatelessWidget {
-  const new({
-    required this.name,
-    required this.gradient,
-    this.underlay,
-  });
+  const new({required this.name, required this.gradient, this.underlay});
 
   final String name;
   final Gradient? gradient;
@@ -413,25 +416,25 @@ class _ShadowsGallery extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _page(
-      context,
-      "Shadows",
-      <Widget>[
-        const Wrap(
-          spacing: Dimens.space8,
-          runSpacing: Dimens.space8,
-          children: <Widget>[
-            _ShadowTile(name: "Shadow/SM", shadows: AppShadows.sm),
-            _ShadowTile(name: "Shadow/MD", shadows: AppShadows.md),
-            _ShadowTile(name: "Shadow/LG", shadows: AppShadows.lg),
-            _ShadowTile(name: "Shadow/XL", shadows: AppShadows.xl),
-            _ShadowTile(name: "Glow/Accent", shadows: AppShadows.accentGlow),
-          ],
-        ),
-      ],
-      description:
-          "Figma effect styles. Flutter has no global shadow theme, so widgets "
-          "pass these lists to BoxDecoration or Material.",
-    );
+    context,
+    "Shadows",
+    <Widget>[
+      const Wrap(
+        spacing: Dimens.space8,
+        runSpacing: Dimens.space8,
+        children: <Widget>[
+          _ShadowTile(name: "Shadow/SM", shadows: AppShadows.sm),
+          _ShadowTile(name: "Shadow/MD", shadows: AppShadows.md),
+          _ShadowTile(name: "Shadow/LG", shadows: AppShadows.lg),
+          _ShadowTile(name: "Shadow/XL", shadows: AppShadows.xl),
+          _ShadowTile(name: "Glow/Accent", shadows: AppShadows.accentGlow),
+        ],
+      ),
+    ],
+    description:
+        "Figma effect styles. Flutter has no global shadow theme, so widgets "
+        "pass these lists to BoxDecoration or Material.",
+  );
 }
 
 class _ShadowTile extends StatelessWidget {
@@ -442,23 +445,23 @@ class _ShadowTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-      width: 220,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Container(
-            height: 96,
-            decoration: BoxDecoration(
-              color: context.colors.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(Dimens.radiusLg),
-              boxShadow: shadows,
-            ),
+    width: 220,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Container(
+          height: 96,
+          decoration: BoxDecoration(
+            color: context.colors.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(Dimens.radiusLg),
+            boxShadow: shadows,
           ),
-          const SizedBox(height: Dimens.space5),
-          Text(name, style: context.text.labelMedium),
-        ],
-      ),
-    );
+        ),
+        const SizedBox(height: Dimens.space5),
+        Text(name, style: context.text.labelMedium),
+      ],
+    ),
+  );
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
@@ -531,7 +534,9 @@ class _DimensGallery extends StatelessWidget {
           Wrap(
             spacing: Dimens.space5,
             runSpacing: Dimens.space5,
-            children: <Widget>[for (final double radius in radii) _RadiusTile(radius: radius)],
+            children: <Widget>[
+              for (final double radius in radii) _RadiusTile(radius: radius),
+            ],
           ),
         ]),
         _section(context, "Sizes (size/*)", <Widget>[
@@ -600,22 +605,22 @@ class _RadiusTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-      children: <Widget>[
-        Container(
-          width: 88,
-          height: 72,
-          decoration: BoxDecoration(
-            color: context.colors.secondaryContainer,
-            borderRadius: BorderRadius.circular(radius),
-          ),
+    children: <Widget>[
+      Container(
+        width: 88,
+        height: 72,
+        decoration: BoxDecoration(
+          color: context.colors.secondaryContainer,
+          borderRadius: BorderRadius.circular(radius),
         ),
-        const SizedBox(height: Dimens.space2),
-        Text(
-          radius >= Dimens.radiusFull ? "full" : radius.toStringAsFixed(0),
-          style: context.text.labelSmall,
-        ),
-      ],
-    );
+      ),
+      const SizedBox(height: Dimens.space2),
+      Text(
+        radius >= Dimens.radiusFull ? "full" : radius.toStringAsFixed(0),
+        style: context.text.labelSmall,
+      ),
+    ],
+  );
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

@@ -17,7 +17,8 @@ final class MnemoriumPreviewThemeData extends PreviewThemeData {
 
   @override
   Widget apply(BuildContext context, Widget child) {
-    final bool isDark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+    final bool isDark =
+        MediaQuery.platformBrightnessOf(context) == Brightness.dark;
     return Theme(
       data: isDark ? AppTheme.darkTheme : AppTheme.lightTheme,
       child: child,

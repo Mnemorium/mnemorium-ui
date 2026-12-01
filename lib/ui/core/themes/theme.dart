@@ -110,13 +110,17 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(Dimens.radiusFull),
         ),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        labelTextStyle: WidgetStateProperty.resolveWith<TextStyle?>((Set<WidgetState> states) {
+        labelTextStyle: WidgetStateProperty.resolveWith<TextStyle?>((
+          Set<WidgetState> states,
+        ) {
           final bool selected = states.contains(WidgetState.selected);
           return textTheme.labelMedium?.copyWith(
             color: selected ? scheme.primary : semantic.mutedForeground,
           );
         }),
-        iconTheme: WidgetStateProperty.resolveWith<IconThemeData?>((Set<WidgetState> states) {
+        iconTheme: WidgetStateProperty.resolveWith<IconThemeData?>((
+          Set<WidgetState> states,
+        ) {
           final bool selected = states.contains(WidgetState.selected);
           return IconThemeData(
             color: selected ? scheme.primary : semantic.mutedForeground,
@@ -360,11 +364,15 @@ abstract final class AppTheme {
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
-          backgroundColor: WidgetStateProperty.resolveWith<Color?>((Set<WidgetState> states) {
+          backgroundColor: WidgetStateProperty.resolveWith<Color?>((
+            Set<WidgetState> states,
+          ) {
             final bool selected = states.contains(WidgetState.selected);
             return selected ? scheme.secondaryContainer : Colors.transparent;
           }),
-          foregroundColor: WidgetStateProperty.resolveWith<Color?>((Set<WidgetState> states) {
+          foregroundColor: WidgetStateProperty.resolveWith<Color?>((
+            Set<WidgetState> states,
+          ) {
             final bool selected = states.contains(WidgetState.selected);
             return selected
                 ? scheme.onSecondaryContainer
@@ -433,21 +441,29 @@ abstract final class AppTheme {
         trackHeight: Dimens.space2,
       ),
       switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith<Color?>((Set<WidgetState> states) {
+        thumbColor: WidgetStateProperty.resolveWith<Color?>((
+          Set<WidgetState> states,
+        ) {
           final bool selected = states.contains(WidgetState.selected);
           return selected ? scheme.onPrimary : scheme.onSurfaceVariant;
         }),
-        trackColor: WidgetStateProperty.resolveWith<Color?>((Set<WidgetState> states) {
+        trackColor: WidgetStateProperty.resolveWith<Color?>((
+          Set<WidgetState> states,
+        ) {
           final bool selected = states.contains(WidgetState.selected);
           return selected ? scheme.primary : scheme.surfaceContainerHighest;
         }),
-        trackOutlineColor: WidgetStateProperty.resolveWith<Color?>((Set<WidgetState> states) {
+        trackOutlineColor: WidgetStateProperty.resolveWith<Color?>((
+          Set<WidgetState> states,
+        ) {
           final bool selected = states.contains(WidgetState.selected);
           return selected ? Colors.transparent : scheme.outline;
         }),
       ),
       checkboxTheme: CheckboxThemeData(
-        fillColor: WidgetStateProperty.resolveWith<Color?>((Set<WidgetState> states) {
+        fillColor: WidgetStateProperty.resolveWith<Color?>((
+          Set<WidgetState> states,
+        ) {
           final bool selected = states.contains(WidgetState.selected);
           return selected ? scheme.primary : Colors.transparent;
         }),
@@ -458,7 +474,9 @@ abstract final class AppTheme {
         ),
       ),
       radioTheme: RadioThemeData(
-        fillColor: WidgetStateProperty.resolveWith<Color?>((Set<WidgetState> states) {
+        fillColor: WidgetStateProperty.resolveWith<Color?>((
+          Set<WidgetState> states,
+        ) {
           final bool selected = states.contains(WidgetState.selected);
           return selected ? scheme.primary : scheme.onSurfaceVariant;
         }),

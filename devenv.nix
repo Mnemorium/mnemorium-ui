@@ -18,7 +18,12 @@
     # FLUTTER_ROOT/DART_ROOT to the Flutter SDK. Do NOT set FLUTTER_ROOT=""
     # manually: the Flutter wrapper only defaults it when it is unset, so an
     # empty value makes Flutter treat the project directory as the SDK root.
-    flutter.enable = true;
+    flutter = {
+      enable = true;
+      # The main nixpkgs input still ships Flutter 3.47.x; pull the SDK from
+      # nixos-unstable so the dev shell, CI and the lockfile agree.
+      package = inputs."nixpkgs-unstable".legacyPackages.${pkgs.stdenv.hostPlatform.system}.flutter;
+    };
 
     platforms.version = [ "36" ];
     buildTools.version = [ "36.0.0" ];
@@ -217,6 +222,13 @@
   tasks."fmt:shell" = {
     exec = "find . -name '*.sh' -not -path './.devenv/*' -not -path './.dart_tool/*' -not -path './build/*' -exec shfmt -w {} +";
     description = "Format shell scripts";
+  };
+
+  # Testing
+
+  tasks."test:coverage" = {
+    exec = "script/check_coverage.sh";
+    description = "Run tests with coverage and enforce the per-layer targets";
   };
 
   # Build

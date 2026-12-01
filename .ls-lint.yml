@@ -12,6 +12,10 @@ ls:
   .yaml: snake_case
   .yml: snake_case
 
+  # Workflow filenames are kebab-case (overrides the global .yml rule).
+  .github/workflows:
+    .yml: kebab-case
+
 ignore:
   # VCS and local tool state
   - .git
@@ -20,6 +24,7 @@ ignore:
   - .android
   - .opencode
   - build
+  - coverage
 
   # Platform-generated trees
   - android
@@ -35,3 +40,7 @@ ignore:
   - README.md
   - LICENSE
   - .ls-lint.yml
+
+  # GitHub-mandated names and templates
+  - .github/ISSUE_TEMPLATE
+  - .github/pull_request_template.md
