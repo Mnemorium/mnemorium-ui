@@ -7,6 +7,72 @@
   ...
 }:
 
+let
+  # The Flutter SDK comes from nixpkgs-unstable (see the android module below)
+  # and is linked against that channel's GTK. Building the runner against the
+  # devenv-nixpkgs GTK links two pango/glib closures into one binary, so take
+  # the desktop stack from the same channel as the SDK.
+  unstable = inputs."nixpkgs-unstable".legacyPackages.${pkgs.stdenv.hostPlatform.system};
+
+  # fastforge publishes prebuilt Linux binaries and is not in nixpkgs, so pin
+  # the upstream archives here. The linux workflow downloads the same releases;
+  # bump the version and the digests in both places together.
+  releaseTarget = if pkgs.stdenv.hostPlatform.system == "aarch64-linux" then "aarch64" else "x86_64";
+
+  fastforgeVersion = "0.7.0";
+
+  fastforgeHash =
+    {
+      x86_64 = "sha256-0xwDaCyEFqejVLdOSKUoAjHOsiHOR4gltV1wU1xMIzs=";
+      aarch64 = "sha256-kiD2sLdj0nOeF5iILnibL2VeeNieK0l/GeUxuPfMb7g=";
+    }
+    .${releaseTarget};
+
+  appimagetoolVersion = "1.9.1";
+
+  appimagetoolHash =
+    {
+      x86_64 = "sha256-7UzoTw2cr/ZvULzKb/bzWq5UzoE1QIs/ozq/w8s4TrA=";
+      aarch64 = "sha256-8IN+dEigweTmUKk7s+hYAlRuYGVO8odXb0bHHBJqkVg=";
+    }
+    .${releaseTarget};
+
+  fastforge = pkgs.stdenvNoCC.mkDerivation {
+    pname = "fastforge";
+    version = fastforgeVersion;
+    src = pkgs.fetchurl {
+      url = "https://github.com/fastforgedev/fastforge/releases/download/v${fastforgeVersion}/fastforge-${fastforgeVersion}-${releaseTarget}-unknown-linux-gnu.tar.gz";
+      hash = fastforgeHash;
+    };
+    nativeBuildInputs = [ pkgs.autoPatchelfHook ];
+    buildInputs = [ pkgs.stdenv.cc.cc.lib ];
+    installPhase = ''
+      runHook preInstall
+      install -Dm755 fastforge $out/bin/fastforge
+      runHook postInstall
+    '';
+  };
+
+  # The upstream appimagetool is itself an AppImage. The wrapper sets
+  # APPIMAGE_EXTRACT_AND_RUN so it starts without FUSE, and on NixOS.
+  appimagetool = pkgs.stdenvNoCC.mkDerivation {
+    pname = "appimagetool";
+    version = appimagetoolVersion;
+    src = pkgs.fetchurl {
+      url = "https://github.com/AppImage/appimagetool/releases/download/${appimagetoolVersion}/appimagetool-${releaseTarget}.AppImage";
+      hash = appimagetoolHash;
+    };
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    dontUnpack = true;
+    installPhase = ''
+      runHook preInstall
+      install -Dm755 "$src" "$out/libexec/appimagetool.AppImage"
+      makeWrapper "$out/libexec/appimagetool.AppImage" "$out/bin/appimagetool" \
+        --set-default APPIMAGE_EXTRACT_AND_RUN 1
+      runHook postInstall
+    '';
+  };
+in
 {
 
   languages.dart.enable = true;
@@ -83,16 +149,28 @@
 
   # https://devenv.sh/packages/
   packages = [
+    appimagetool
+    fastforge
     pkgs.ast-grep
+    pkgs.clang
+    pkgs.cmake
+    pkgs.dpkg
+    pkgs.file
     pkgs.git
     pkgs.jdk17
     pkgs.jq
     pkgs.ls-lint
     pkgs.markdownlint-cli2
+    pkgs.ninja
     pkgs.nodejs
+    pkgs.patchelf
+    pkgs.pkg-config
+    pkgs.rpm
     pkgs.shellcheck
     pkgs.shfmt
+    pkgs.xz
     pkgs.yq
+    unstable.gtk3
     multiverse.nixfmt."1.5.0"
     multiverse.prettier."3.8.3"
     multiverse.yamllint."1.37.1"
@@ -267,5 +345,20 @@
   tasks."build:web" = {
     exec = "flutter build web --release";
     description = "Build the Flutter web bundle";
+  };
+
+  tasks."build:appimage" = {
+    exec = "script/build_appimage.sh";
+    description = "Build the Linux AppImage for the host architecture";
+  };
+
+  tasks."build:deb" = {
+    exec = "script/build_deb.sh";
+    description = "Build the Debian package for the host architecture";
+  };
+
+  tasks."build:rpm" = {
+    exec = "script/build_rpm.sh";
+    description = "Build the RPM package for the host architecture";
   };
 }

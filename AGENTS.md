@@ -41,6 +41,15 @@ flutter build web --release
 flutter build apk --release
 flutter build linux --release
 flutter build windows --release
+
+# Linux packages (docs/development/Release.md)
+script/build_appimage.sh                   # host arch; needs fastforge, appimagetool and Flutter
+script/build_deb.sh                        # host arch; needs fastforge, dpkg-deb and Flutter
+script/build_rpm.sh                        # host arch; needs fastforge, rpmbuild, patchelf and Flutter
+devenv tasks run build:appimage            # the same, with the pins from devenv.nix
+devenv tasks run build:deb
+devenv tasks run build:rpm
+script/version.sh get|set|check            # pubspec version helper used by the CD
 ```
 
 Devenv task equivalents (used by pre-commit/CI):

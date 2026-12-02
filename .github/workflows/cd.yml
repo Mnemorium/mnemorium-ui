@@ -1,0 +1,73 @@
+---
+name: Mnemorium UI CD
+
+# Cuts a release on every merge to main: semantic-release reads the conventional
+# commits, picks the next version, bumps pubspec.yaml, writes CHANGELOG.md, then
+# tags and publishes the GitHub release. The Linux artifacts are attached by
+# linux.yml, which listens for `release: published`.
+#
+# `release: published` does not fire for a release created with GITHUB_TOKEN, so
+# the release runs on a GitHub App token (APP_CLIENT_ID / APP_PRIVATE_KEY). The
+# app needs Contents: Read and write, and must be allowed to push to main when a
+# ruleset protects it.
+
+on:
+  push:
+    branches:
+      - main
+  # Manual trigger for the release recovery runbook: a re-run picks the commits
+  # since the last tag, so it is safe when the previous run failed before the
+  # release commit was pushed.
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Release new Mnemorium UI version
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Mint GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
+        with:
+          client-id: ${{ secrets.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          filter: blob:none
+          token: ${{ steps.app-token.outputs.token }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7
+        with:
+          node-version: "24.19.0"
+
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      # semantic-release rewrites the remote URL with GH_TOKEN, so the checkout
+      # deliberately does not persist the app token in the git config.
+      - name: Release
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: >
+          npx --yes
+          --package semantic-release@25.0.9
+          --package @semantic-release/changelog@7.0.0
+          --package @semantic-release/exec@7.1.0
+          --package @semantic-release/git@11.0.1
+          --package conventional-changelog-conventionalcommits@9.3.1
+          semantic-release

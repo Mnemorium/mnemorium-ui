@@ -1,0 +1,21 @@
+---
+# Desktop entry and spec fields for the RPM package. Paths are relative to the
+# repository root; fastforge reads this file when it packages the rpm target.
+display_name: Mnemorium
+package_name: mnemorium-ui
+summary: Mnemorium media server client
+description: A desktop client for the Mnemorium media server.
+license: MIT
+url: https://github.com/Mnemorium/mnemorium-ui
+group: Applications/Multimedia
+categories:
+  - AudioVideo
+  - Player
+generic_name: Media Server Client
+icon: assets/branding/mnemorium.svg
+keywords:
+  - Mnemorium
+  - media
+  - server
+  - streaming
+startup_notify: true

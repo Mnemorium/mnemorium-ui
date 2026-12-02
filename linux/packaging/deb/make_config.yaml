@@ -1,0 +1,19 @@
+---
+# Desktop entry and control fields for the Debian package. Paths are relative
+# to the repository root; fastforge reads this file when it packages the deb
+# target. The license and the maintainer come from .fastforge/config.yaml.
+display_name: Mnemorium
+package_name: mnemorium-ui
+section: video
+priority: optional
+categories:
+  - AudioVideo
+  - Player
+generic_name: Media Server Client
+icon: assets/branding/mnemorium.svg
+keywords:
+  - Mnemorium
+  - media
+  - server
+  - streaming
+startup_notify: true

@@ -1,0 +1,12 @@
+---
+# Project metadata for the Linux packages. The AppImage names its desktop
+# entry, icon and metainfo after `app_id`, which must match APPLICATION_ID in
+# linux/CMakeLists.txt so the shell groups the window under the right entry.
+project:
+  display_name: Mnemorium
+  description: Mnemorium media server client
+  homepage: https://github.com/Mnemorium/mnemorium-ui
+  app_id: io.github.mnemorium.ui
+  icon: assets/branding/mnemorium.svg
+  license: MIT
+  maintainer: Mnemorium <mnemorium@users.noreply.github.com>
