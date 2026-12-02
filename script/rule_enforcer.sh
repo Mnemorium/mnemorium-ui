@@ -37,8 +37,8 @@ BATCH_FILTER=""
 # defined in this file.
 #
 RULES=(
-	"STY-DART-124:check_sty_dart_124"
-	"STY-DART-125:check_sty_dart_125"
+	"STY-DART-001:check_sty_dart_001"
+	"STY-DART-002:check_sty_dart_002"
 )
 
 # --- Rulebook ---------------------------------------------------------------
@@ -66,8 +66,8 @@ Usage:
   script/rule_enforcer.sh list             List registered rules.
   script/rule_enforcer.sh help             Show this help.
 
-  script/rule_enforcer.sh check STY-DART-124   Run one rule.
-  script/rule_enforcer.sh STY-DART-124         The same, without the `check` command.
+  script/rule_enforcer.sh check STY-DART-001   Run one rule.
+  script/rule_enforcer.sh STY-DART-001         The same, without the `check` command.
 
   -v, --verbose   With `check`, list every check that passed, not only failures.
 
@@ -394,9 +394,12 @@ require_matches() {
 }
 # --- Comment checks ---------------------------------------------------------
 
-# dart_sources — every Dart source file the comment rules govern, in a stable order.
+# dart_sources — every Dart source file the comment rules govern, in a stable order. The generated
+# API directory is exempt (TechnicalDesign.md, "Comments and file headers"): its comments are the
+# generator's output, not hand-written prose.
 dart_sources() {
-	find lib test testing -type f -name '*.dart' 2>/dev/null | sort
+	find lib test testing -type f -name '*.dart' \
+		-not -path 'lib/data/generated_api/*' 2>/dev/null | sort
 }
 
 # has_code <file> — the file carries at least one line that is neither blank nor a comment. A
@@ -406,13 +409,13 @@ has_code() {
 	grep -qvE '^[[:space:]]*(//|$)' "$1"
 }
 
-# check_sty_dart_124 — a Dart comment is one of the allowlisted forms
-# STY-DART-124: the `///` file header and documentation comments, a `// proves:` line, an AAA
+# check_sty_dart_001 — a Dart comment is one of the allowlisted forms
+# STY-DART-001: the `///` file header and documentation comments, a `// proves:` line, an AAA
 # marker, a `// TODO` or a `// important:` note, or a licence header line. A plain `//` line that
 # continues an `important:` or `TODO` note is allowed here, because the note's first line is the
 # one the extraction rule matches and a continuation belongs to it.
-check_sty_dart_124() {
-	local id="STY-DART-124"
+check_sty_dart_001() {
+	local id="STY-DART-001"
 	local matches file line text allowed result=0
 	local -a roots=(lib test)
 
@@ -425,6 +428,11 @@ check_sty_dart_124() {
 
 	while IFS=$'\t' read -r file line text; do
 		[ -n "$file" ] || continue
+		# The generated API models are the generator's prose, not hand-written comments;
+		# TechnicalDesign.md exempts the directory, so its allowlist does not apply.
+		case "$file" in
+		lib/data/generated_api/*) continue ;;
+		esac
 		has_code "$file" || continue
 		allowed="$(awk -v target="$line" '
 			{ line[NR] = $0 }
@@ -450,13 +458,13 @@ check_sty_dart_124() {
 	return "$result"
 }
 
-# check_sty_dart_125 — every Dart file that carries code opens with one brief `///` header that
-# names no rule STY-DART-125. A missing header and a header that cites a rule ID
+# check_sty_dart_002 — every Dart file that carries code opens with one brief `///` header that
+# names no rule STY-DART-002. A missing header and a header that cites a rule ID
 # are both errors; a licence header above the file header is allowed.
-check_sty_dart_125() {
-	local id="STY-DART-125"
+check_sty_dart_002() {
+	local id="STY-DART-002"
 	local file header result=0
-	local -a roots=(lib test)
+	local -a roots=(test)
 
 	need_dir "$id" lib || return 1
 	need_dir "$id" test || return 1
@@ -477,7 +485,17 @@ check_sty_dart_125() {
 		fi
 	done < <(dart_sources)
 
-	scan_short "$id" "${roots[@]}" || result=1
+	# A generated model's `///` doc comments come from the OpenAPI descriptions; a
+	# description that names a rule is not a hand-written header citing one.
+	local output
+	if ! output="$(scan_short_filtered "$id" '^lib/data/generated_api/' lib '!lib/data/generated_api/**')"; then
+		printf '%s\n' "$output" >&2
+		result=1
+	fi
+	if ! output="$(scan_short "$id" "${roots[@]}")"; then
+		printf '%s\n' "$output" >&2
+		result=1
+	fi
 
 	return "$result"
 }

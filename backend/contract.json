@@ -1,0 +1,14 @@
+{
+  "openapi_version": "3.1.0",
+  "version": "0.40.7",
+  "tag": "v0.40.7",
+  "backend_sha": "ac0f56d223d1490bf49ce30618ae3c402c05aa7",
+  "openapi_url": null,
+  "release_sha256": "ae0086e457c523c70300afad4ea4efa7e8c0ea1fb636760d351a2edcd8a74280",
+  "spec_sha256": "04a11c985e254290426ecd83d5f66330bb629500f02f3903b5c180ee33e76983",
+  "generator": {
+    "name": "openapi-generator-cli",
+    "version": "7.28.0",
+    "target": "dart-dio"
+  }
+}
