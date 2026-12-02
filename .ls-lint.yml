@@ -26,6 +26,7 @@ ignore:
   - .devenv
   - .dart_tool
   - .android
+  - .agents
   - .opencode
   - build
   - coverage

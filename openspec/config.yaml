@@ -1,24 +1,9 @@
 schema: spec-driven
 
-context: |
-  Specifications are grouped into functional areas representing related externally
-  observable behavior of the Flutter client.
-
-  The app follows MVVM with repository/service layers and `provider`-based
-  dependency injection. The layer rules, feature checklist, widget-preview
-  conventions and naming in `README.md` are binding: `ui` depends on `domain` and
-  `utils`, `data` implements the contracts declared in `domain`, and `domain` never
-  depends on Flutter, I/O or `data`. Treat the README as the canonical description
-  of the architecture when scoping a change.
-
-  The client targets Android, Linux, Web and Windows.
-
 rules:
   proposal:
     - >-
-      Load the README.md architecture rules and layer vocabulary before writing
-      this proposal; use its terms (`ui`, `domain`, `data`, `config`, `utils`,
-      view model, repository contract) consistently.
+      Load the `glossary` skill before writing this proposal.
   specs:
     - >-
       Give every requirement a stable `REQ-*` identifier, scoped to the capability
@@ -28,6 +13,19 @@ rules:
       Give every scenario a stable `SCN-*` identifier, scoped to the same capability
       and lettered within its requirement: `SCN-LIBRARY-001-A`,
       `SCN-LIBRARY-001-B`.
+    - >-
+      Keep the spec tree flat: one capability per file at
+      `openspec/specs/<capability>/spec.md`. A capability is an externally
+      observable behaviour area, never a screen, route, code layer, or feature
+      folder; a login screen's requirements live in `authentication/spec.md`,
+      not in a `login-screen` capability.
+    - >-
+      Give each requirement exactly one owner. A rule that applies to more than
+      one capability belongs in its own cross-cutting capability (`theming`,
+      `navigation`, `async-ui`, `accessibility`,
+      `platform-integration`), and the feature capability references it. Pure
+      layout, spacing, and colour are design-system details, not spec
+      requirements. Split a capability by behaviour, not by screen.
   tasks:
     - >-
       Work test-first (TDD): write the failing test before the implementation it

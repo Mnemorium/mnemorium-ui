@@ -18,6 +18,7 @@
     ".devenv/",
     ".dart_tool/",
     ".android/",
+    ".agents/",
     ".opencode/",
     "android/",
     "build/",
