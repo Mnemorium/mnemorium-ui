@@ -1,5 +1,5 @@
 ---
-id: sty-dart-124
+id: sty-dart-001
 language: Dart
 severity: hint
 message: comment is not in the allowlist

@@ -6,6 +6,8 @@
   server designed for home use. The server, API and media library live in that other repository; only the client is
   here.
 - The client targets **Android, Linux, Windows and Web**.
+- The API models under `lib/data/generated_api/` are generated from the backend contract pinned in `backend/`; see
+  [docs/development/ApiContract.md](docs/development/ApiContract.md). Do not edit them by hand.
 
 ## Development environment
 
@@ -23,6 +25,10 @@ flutter test                             # whole suite
 flutter test test/theme_test.dart        # one file
 flutter test test/theme_test.dart --plain-name 'app renders the placeholder home on the dark theme'
 script/check_coverage.sh                 # tests + per-layer coverage gate
+
+# Backend contract (docs/development/ApiContract.md)
+script/sync_api_contract.sh sync --tag v0.40.8   # pin the released document + regenerate the models
+script/sync_api_contract.sh check                # prove the committed models match the pin
 
 # Run the app
 flutter run -d chrome                    # Web
