@@ -1,0 +1,8 @@
+---
+id: sty-dart-125
+language: Dart
+severity: error
+message: a file header names no rule
+rule:
+  kind: comment
+  regex: '^///.*\b(STY|REQ|OBS|TEST|DOC|ARCH|PERS|DEPS|API|SEC|UC|SCN)-[A-Z0-9-]+'

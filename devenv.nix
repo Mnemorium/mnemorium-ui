@@ -83,13 +83,16 @@
 
   # https://devenv.sh/packages/
   packages = [
+    pkgs.ast-grep
     pkgs.git
     pkgs.jdk17
+    pkgs.jq
     pkgs.ls-lint
     pkgs.markdownlint-cli2
     pkgs.nodejs
     pkgs.shellcheck
     pkgs.shfmt
+    pkgs.yq
     multiverse.nixfmt."1.5.0"
     multiverse.prettier."3.8.3"
     multiverse.yamllint."1.37.1"
@@ -103,7 +106,17 @@
 
     # === shell
     shellcheck.enable = true;
-    shfmt.enable = true;
+    shfmt = {
+      enable = true;
+      name = "shfmt";
+      # Format the staged files and stage the result, so the pre-commit run
+      # carries the formatted content instead of failing on the rewrite.
+      entry = "script/shfmt_stage.sh";
+      language = "system";
+      pass_filenames = true;
+      types = [ "shell" ];
+      fail_fast = true;
+    };
 
     # === nix (this file)
     nixfmt = {
@@ -135,10 +148,12 @@
     prettier = {
       enable = true;
       name = "prettier";
-      entry = "prettier --write '**/*.md'";
+      # Format the staged files and stage the result, so the pre-commit run
+      # carries the formatted content instead of failing on the rewrite.
+      entry = "script/prettier_stage.sh";
       language = "system";
       types = [ "file" ];
-      pass_filenames = false;
+      pass_filenames = true;
       files = "(\\.md$|^\\.prettierrc$|(^|/)\\.prettierignore$|(^|/)\\.editorconfig$)";
       before = [ "markdownlint" ];
       fail_fast = true;
@@ -151,6 +166,17 @@
       entry = "yamllint -c .yamllint .";
       pass_filenames = false;
       files = "(\\.(yaml|yml)$|^\\.yamllint$)";
+      fail_fast = true;
+    };
+
+    # === rulebook
+    rule-enforcer = {
+      enable = true;
+      name = "rulebook checks";
+      entry = "script/rule_enforcer.sh check";
+      language = "system";
+      pass_filenames = false;
+      files = "(\\.dart$|^docs/.*|^rule/.*|^rule_enforcer\\.yaml$|^sgconfig\\.yaml$|^script/rule_enforcer\\.sh$)";
       fail_fast = true;
     };
 
@@ -190,6 +216,11 @@
   tasks."lint:flutter" = {
     exec = "flutter analyze --fatal-infos --fatal-warnings";
     description = "Lint the Flutter project with the analyzer";
+  };
+
+  tasks."lint:rules" = {
+    exec = "script/rule_enforcer.sh check";
+    description = "Run the comment rules declared in the rulebook";
   };
 
   tasks."lint:yaml" = {

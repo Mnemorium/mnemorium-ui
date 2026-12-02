@@ -1,9 +1,11 @@
-import "package:material_ui/material_ui.dart";
-
 /// Mnemorium elevation tokens (page `01 · Foundations`, effect styles).
 ///
 /// Flutter has no global shadow theme, so these are plain constants to be
 /// passed to `BoxDecoration(boxShadow: ...)`, `Container`, or `Material`.
+library;
+
+import "package:material_ui/material_ui.dart";
+
 abstract final class AppShadows {
   /// Figma `Shadow/SM` — control and chip elevation.
   static const List<BoxShadow> sm = <BoxShadow>[

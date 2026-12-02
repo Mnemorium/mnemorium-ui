@@ -1,17 +1,16 @@
+/// Foundations gallery.
+///
+/// Preview-only widget that renders every design token group so the theme can
+/// be inspected without running the app. Nothing in the app imports this file.
+///
+/// Each group gets its own preview so the previewer grid stays readable and
+/// changes to one token layer can be reviewed in isolation.
+library;
+
 import "package:flutter/foundation.dart";
 import "package:material_ui/material_ui.dart";
 import "package:ui/ui/core/previews/preview_theme.dart";
 import "package:ui/ui/core/themes/themes.dart";
-
-// ---------------------------------------------------------------------------
-// Foundations gallery
-// ---------------------------------------------------------------------------
-//
-// Preview-only widget that renders every design token group so the theme can
-// be inspected without running the app. Nothing in the app imports this file.
-//
-// Each group gets its own preview so the previewer grid stays readable and
-// changes to one token layer can be reviewed in isolation.
 
 @MnemoriumPreview(group: "Foundations", name: "Colours", size: Size(1240, 1020))
 Widget coloursPreview() => const _ColoursGallery();
@@ -39,10 +38,6 @@ Widget shadowsPreview() => const _ShadowsGallery();
   size: Size(1000, 860),
 )
 Widget dimensPreview() => const _DimensGallery();
-
-// ---------------------------------------------------------------------------
-// Shared gallery chrome
-// ---------------------------------------------------------------------------
 
 Widget _page(
   BuildContext context,
@@ -90,10 +85,6 @@ Widget _section(BuildContext context, String title, List<Widget> children) =>
 
 String _hex(Color color) =>
     '#${color.toARGB32().toRadixString(16).padLeft(8, '0').toUpperCase()}';
-
-// ---------------------------------------------------------------------------
-// Colours
-// ---------------------------------------------------------------------------
 
 class _ColoursGallery extends StatelessWidget {
   const new();
@@ -236,10 +227,6 @@ class _Swatch extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Typography
-// ---------------------------------------------------------------------------
-
 class _TypographyGallery extends StatelessWidget {
   const new();
 
@@ -289,10 +276,6 @@ class _TypographyGallery extends StatelessWidget {
     );
   }
 }
-
-// ---------------------------------------------------------------------------
-// Gradients
-// ---------------------------------------------------------------------------
 
 class _GradientsGallery extends StatelessWidget {
   const new();
@@ -407,10 +390,6 @@ class _GradientTile extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Shadows
-// ---------------------------------------------------------------------------
-
 class _ShadowsGallery extends StatelessWidget {
   const new();
 
@@ -471,10 +450,6 @@ class _ShadowTile extends StatelessWidget {
       ..add(IterableProperty<BoxShadow>("shadows", shadows));
   }
 }
-
-// ---------------------------------------------------------------------------
-// Spacing, radii & sizes
-// ---------------------------------------------------------------------------
 
 class _DimensGallery extends StatelessWidget {
   const new();

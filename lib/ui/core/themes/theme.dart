@@ -1,3 +1,6 @@
+/// Mnemorium application themes.
+library;
+
 import "package:material_ui/material_ui.dart";
 
 import "package:ui/ui/core/themes/colors.dart";
@@ -35,7 +38,7 @@ abstract final class AppTheme {
       displayColor: scheme.onSurface,
     );
 
-    // Caption-level text is the muted role in the design system.
+    // important: caption-level text is the muted role in the design system.
     final TextTheme textTheme = baseText.copyWith(
       bodySmall: baseText.bodySmall?.copyWith(color: semantic.mutedForeground),
       labelSmall: baseText.labelSmall?.copyWith(

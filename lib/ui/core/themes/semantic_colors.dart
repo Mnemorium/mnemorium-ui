@@ -1,3 +1,6 @@
+/// Mnemorium semantic colour tokens.
+library;
+
 import "package:material_ui/material_ui.dart";
 
 import "package:ui/ui/core/themes/colors.dart";

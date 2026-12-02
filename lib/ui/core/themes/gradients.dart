@@ -1,3 +1,6 @@
+/// Mnemorium gradient tokens.
+library;
+
 import "package:material_ui/material_ui.dart";
 
 import "package:ui/ui/core/themes/colors.dart";
@@ -79,31 +82,26 @@ class AppGradients extends ThemeExtension<AppGradients> {
       colors: <Color>[AppColors.accent600, AppColors.pink500],
     ),
     artwork: <LinearGradient>[
-      // Violet — Dune: Part Two
       LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: <Color>[Color(0xFF2B1B4E), AppColors.accent500],
       ),
-      // Blue — S02E04 · The Long Goodbye
       LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: <Color>[Color(0xFF0B1F3A), AppColors.blue500],
       ),
-      // Amber — Blade Runner 2049
       LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: <Color>[Color(0xFF3A1E07), AppColors.amber500],
       ),
-      // Teal — The Batman
       LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: <Color>[Color(0xFF062B2A), AppColors.teal500],
       ),
-      // Pink — Poor Things
       LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,

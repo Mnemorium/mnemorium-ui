@@ -1,0 +1,19 @@
+---
+id: sty-dart-124
+language: Dart
+severity: hint
+message: comment is not in the allowlist
+rule:
+  kind: comment
+  not:
+    any:
+      # Documentation comments are the Dart idiom; the file header is the first one.
+      - regex: '^///([^/]|$)'
+      - regex: '^// proves: SCN-[A-Z0-9-]+'
+      - regex: '^//\s*(Arrange|Act|Assert)\b'
+      - regex: '^//\s*(TODO(\([^)]*\))?|important):'
+      # A Figma variable reference keeps a token tied to its design source.
+      - regex: '^// [natmrpb]/[0-9]+$'
+      # A licence header is boilerplate, not a comment about the code.
+      - regex: '^// (Copyright|Use of this source code|found in the LICENSE file)'
+      - regex: '^// SPDX-License-Identifier:'

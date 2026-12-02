@@ -1,5 +1,3 @@
-import "package:material_ui/material_ui.dart";
-
 /// Mnemorium color tokens.
 ///
 /// Extracted from the Figma file `itxrHqIolKjJGBU7TzVVXn`
@@ -15,8 +13,11 @@ import "package:material_ui/material_ui.dart";
 ///
 /// Widgets should read `Theme.of(context).colorScheme` or the theme
 /// extensions. Reach for the primitives only when extending the palette.
+library;
+
+import "package:material_ui/material_ui.dart";
+
 abstract final class AppColors {
-  // ── Neutrals (Figma `n/*`) ─────────────────────────────────────────────
   static const Color neutral0 = Color(0xFFFFFFFF); // n/0
   static const Color neutral25 = Color(0xFFFBFBFD); // n/25
   static const Color neutral50 = Color(0xFFF6F6F9); // n/50
@@ -36,7 +37,6 @@ abstract final class AppColors {
   static const Color neutral950 = Color(0xFF08080A); // n/950
   static const Color neutral1000 = Color(0xFF000000); // n/1000
 
-  // ── Accent violet (Figma `a/*`) ────────────────────────────────────────
   static const Color accent50 = Color(0xFFF2F0FF); // a/50
   static const Color accent100 = Color(0xFFE5E0FF); // a/100
   static const Color accent200 = Color(0xFFCCC2FF); // a/200
@@ -47,30 +47,25 @@ abstract final class AppColors {
   static const Color accent700 = Color(0xFF5636C9); // a/700
   static const Color accent800 = Color(0xFF40279B); // a/800
 
-  // ── Teal / success (Figma `t/*`) ───────────────────────────────────────
   static const Color teal300 = Color(0xFF7BE8D8); // t/300
   static const Color teal400 = Color(0xFF3DD9C0); // t/400
   static const Color teal500 = Color(0xFF14B8A6); // t/500
   static const Color teal600 = Color(0xFF0E9384); // t/600
 
-  // ── Amber / warning (Figma `m/*`) ──────────────────────────────────────
   static const Color amber300 = Color(0xFFFFD79A); // m/300
   static const Color amber400 = Color(0xFFFFC55C); // m/400
   static const Color amber500 = Color(0xFFF5A524); // m/500
   static const Color amber600 = Color(0xFFD9860F); // m/600
 
-  // ── Red / destructive (Figma `r/*`) ────────────────────────────────────
   static const Color red300 = Color(0xFFFF9B9B); // r/300
   static const Color red400 = Color(0xFFFF6B6B); // r/400
   static const Color red500 = Color(0xFFE5484D); // r/500
   static const Color red600 = Color(0xFFCC3A3F); // r/600
 
-  // ── Blue (Figma `b/*`) ─────────────────────────────────────────────────
   static const Color blue400 = Color(0xFF6FA8FF); // b/400
   static const Color blue500 = Color(0xFF3E8BFF); // b/500
   static const Color blue600 = Color(0xFF2563EB); // b/600
 
-  // ── Pink (Figma `p/*`) ─────────────────────────────────────────────────
   static const Color pink300 = Color(0xFFF5A3D0); // p/300
   static const Color pink500 = Color(0xFFE0519F); // p/500
 

@@ -1,5 +1,3 @@
-import "package:material_ui/material_ui.dart";
-
 /// Mnemorium type ramp.
 ///
 /// Mirrors the Figma text styles on page `01 · Foundations` using the
@@ -13,12 +11,15 @@ import "package:material_ui/material_ui.dart";
 ///   logical pixels — hence `letterSpacing: percent / 100 * fontSize`.
 ///   Copying `-2.5` from Figma straight into `letterSpacing` would tighten
 ///   Display/2XL by 2.5px instead of 1.6px.
+library;
+
+import "package:material_ui/material_ui.dart";
+
 abstract final class AppTextStyles {
   static const String fontFamily = "Geist";
 
   /// Figma `Display/2XL` … `Caption`, mapped onto the Material slots.
   static const TextTheme textTheme = TextTheme(
-    // Display/2XL — 64/68, Bold, -2.5%
     displayLarge: TextStyle(
       fontFamily: fontFamily,
       fontSize: 64,
@@ -26,7 +27,6 @@ abstract final class AppTextStyles {
       fontWeight: FontWeight.w700,
       letterSpacing: -1.6,
     ),
-    // Display/XL — 48/52, Bold, -2%
     displayMedium: TextStyle(
       fontFamily: fontFamily,
       fontSize: 48,
@@ -34,7 +34,6 @@ abstract final class AppTextStyles {
       fontWeight: FontWeight.w700,
       letterSpacing: -0.96,
     ),
-    // Display/LG — 36/42, SemiBold, -1.5%
     displaySmall: TextStyle(
       fontFamily: fontFamily,
       fontSize: 36,
@@ -42,7 +41,6 @@ abstract final class AppTextStyles {
       fontWeight: FontWeight.w600,
       letterSpacing: -0.54,
     ),
-    // Heading/H1 — 30/38, SemiBold, -1.2%
     headlineLarge: TextStyle(
       fontFamily: fontFamily,
       fontSize: 30,
@@ -50,7 +48,6 @@ abstract final class AppTextStyles {
       fontWeight: FontWeight.w600,
       letterSpacing: -0.36,
     ),
-    // Heading/H2 — 24/32, SemiBold, -1%
     headlineMedium: TextStyle(
       fontFamily: fontFamily,
       fontSize: 24,
@@ -58,7 +55,6 @@ abstract final class AppTextStyles {
       fontWeight: FontWeight.w600,
       letterSpacing: -0.24,
     ),
-    // Heading/H3 — 20/28, Medium, -0.6%
     headlineSmall: TextStyle(
       fontFamily: fontFamily,
       fontSize: 20,
@@ -66,7 +62,6 @@ abstract final class AppTextStyles {
       fontWeight: FontWeight.w500,
       letterSpacing: -0.12,
     ),
-    // Heading/H4 — 18/26, Medium, -0.4%
     titleLarge: TextStyle(
       fontFamily: fontFamily,
       fontSize: 18,
@@ -74,7 +69,6 @@ abstract final class AppTextStyles {
       fontWeight: FontWeight.w500,
       letterSpacing: -0.072,
     ),
-    // Label/LG — 15/22, Medium, -0.1%
     titleMedium: TextStyle(
       fontFamily: fontFamily,
       fontSize: 15,
@@ -82,7 +76,6 @@ abstract final class AppTextStyles {
       fontWeight: FontWeight.w500,
       letterSpacing: -0.015,
     ),
-    // Body/LG — 16/26, Regular
     bodyLarge: TextStyle(
       fontFamily: fontFamily,
       fontSize: 16,
@@ -90,7 +83,6 @@ abstract final class AppTextStyles {
       fontWeight: FontWeight.w400,
       letterSpacing: 0,
     ),
-    // Body/MD — 14/22, Regular
     bodyMedium: TextStyle(
       fontFamily: fontFamily,
       fontSize: 14,
@@ -98,7 +90,6 @@ abstract final class AppTextStyles {
       fontWeight: FontWeight.w400,
       letterSpacing: 0,
     ),
-    // Body/SM — 13/20, Regular
     bodySmall: TextStyle(
       fontFamily: fontFamily,
       fontSize: 13,
@@ -106,7 +97,6 @@ abstract final class AppTextStyles {
       fontWeight: FontWeight.w400,
       letterSpacing: 0,
     ),
-    // Label/MD — 14/20, Medium, -0.1%
     labelLarge: TextStyle(
       fontFamily: fontFamily,
       fontSize: 14,
@@ -114,7 +104,6 @@ abstract final class AppTextStyles {
       fontWeight: FontWeight.w500,
       letterSpacing: -0.014,
     ),
-    // Label/SM — 12/16, Medium
     labelMedium: TextStyle(
       fontFamily: fontFamily,
       fontSize: 12,
@@ -122,7 +111,6 @@ abstract final class AppTextStyles {
       fontWeight: FontWeight.w500,
       letterSpacing: 0,
     ),
-    // Caption — 12/16, Regular
     labelSmall: TextStyle(
       fontFamily: fontFamily,
       fontSize: 12,

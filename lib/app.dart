@@ -1,3 +1,6 @@
+/// Mnemorium UI application shell.
+library;
+
 import "package:material_ui/material_ui.dart";
 
 import "package:ui/ui/core/themes/theme.dart";

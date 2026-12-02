@@ -29,4 +29,4 @@ jobs:
       - name: ShellCheck
         run: shellcheck $(git ls-files '*.sh')
       - name: shfmt
-        run: shfmt -d $(git ls-files '*.sh')
+        run: shfmt -d -ln auto -s $(git ls-files '*.sh')

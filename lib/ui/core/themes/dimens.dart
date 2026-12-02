@@ -1,10 +1,12 @@
-import "package:material_ui/material_ui.dart";
-
 /// Mnemorium dimensions and responsive layout tokens.
 ///
 /// Mirrors the Figma **Scale** variable collection
 /// (`space/*`, `radius/*`, `size/*`) plus a small responsive layer that
 /// follows the Compass sample's `Dimens.of(context)` pattern.
+library;
+
+import "package:material_ui/material_ui.dart";
+
 abstract final class Dimens {
   const new();
 
@@ -16,7 +18,6 @@ abstract final class Dimens {
         _ => desktop,
       };
 
-  // ── Spacing (Figma `space/*`) ──────────────────────────────────────────
   static const double space0 = 0;
   static const double space1 = 2;
   static const double space2 = 4;
@@ -36,7 +37,6 @@ abstract final class Dimens {
   /// Vertical rhythm used when stacking sections.
   static const double sectionGap = space9;
 
-  // ── Radius (Figma `radius/*`) ──────────────────────────────────────────
   static const double radiusXs = 4;
   static const double radiusSm = 8;
   static const double radiusMd = 12;
@@ -45,7 +45,6 @@ abstract final class Dimens {
   static const double radius2xl = 28;
   static const double radiusFull = 999;
 
-  // ── Fixed sizes (Figma `size/*`) ───────────────────────────────────────
   static const double sidebar = 264;
   static const double sidebarCollapsed = 80;
   static const double topbar = 72;
@@ -59,11 +58,9 @@ abstract final class Dimens {
   static const double controlMd = 40;
   static const double controlLg = 48;
 
-  // ── Breakpoints ────────────────────────────────────────────────────────
   static const double compactBreakpoint = 600;
   static const double expandedBreakpoint = 1024;
 
-  // ── Responsive layer ───────────────────────────────────────────────────
   static const double paddingHorizontal = 20;
   static const double paddingVertical = 24;
 

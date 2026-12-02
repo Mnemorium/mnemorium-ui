@@ -5,11 +5,11 @@
 /// Typed access to bundled asset paths.
 ///
 /// Every path declared under `flutter: assets:` in `pubspec.yaml` gets a
-/// constant here, so production code never hard-codes an asset string.
+/// constant here, so production code never hard-codes an asset string. Add one
+/// constant per asset, mirroring `pubspec.yaml` in the same change.
 ///
 /// Fonts are the exception: they are declared under `flutter: fonts:` and
 /// loaded by family name (`AppTextStyles.fontFamily`), not by path.
-abstract final class Assets {
-  // Add one constant per asset, mirroring `pubspec.yaml` in the same change:
-  // static const destinations = 'assets/data/destinations.json';
-}
+library;
+
+abstract final class Assets;

@@ -1,0 +1,55 @@
+# AGENTS.md
+
+## What this repository is
+
+- `mnemorium-ui` is the Flutter client for [Mnemorium](https://github.com/Mnemorium/mnemorium), a self-hosted media
+  server designed for home use. The server, API and media library live in that other repository; only the client is
+  here.
+- The client targets **Android, Linux, Windows and Web**.
+
+## Development environment
+
+- Shell tool calls automatically run inside this repository's devenv environment (`.opencode/plugins/devenv-shell.ts`
+  activates and caches `devenv shell`). `flutter`, `devenv`, `ast-grep`, `ls_lint`, `yq` and the other task tools
+
+## Commands
+
+```sh
+# Daily loop
+flutter pub get
+dart format $(git ls-files '*.dart')     # CI fails on unformatted files
+flutter analyze --fatal-infos --fatal-warnings
+flutter test                             # whole suite
+flutter test test/theme_test.dart        # one file
+flutter test test/theme_test.dart --plain-name 'app renders the placeholder home on the dark theme'
+script/check_coverage.sh                 # tests + per-layer coverage gate
+
+# Run the app
+flutter run -d chrome                    # Web
+flutter run -d linux                     # Linux desktop
+flutter run -d windows                   # Windows desktop (run on Windows)
+flutter run -d <device-id>               # Android; list with `flutter devices`
+
+# Release builds
+flutter build web --release
+flutter build apk --release
+flutter build linux --release
+flutter build windows --release
+```
+
+Devenv task equivalents (used by pre-commit/CI):
+
+```sh
+devenv tasks run lint:flutter    # flutter analyze --fatal-infos --fatal-warnings
+devenv tasks run lint:rules      # script/rule_enforcer.sh check
+devenv tasks run lint:yaml
+devenv tasks run lint:md
+devenv tasks run lint:shell
+devenv tasks run fmt:md
+devenv tasks run test:coverage
+devenv tasks run build:web
+```
+
+Pre-commit runs nixfmt, shellcheck/shfmt, ls-lint, markdownlint, prettier, yamllint, the rulebook checks,
+`flutter analyze` and a release web build. Run the relevant checks before committing. PR titles must use a conventional
+type: `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `build`, `ci` or `chore`.

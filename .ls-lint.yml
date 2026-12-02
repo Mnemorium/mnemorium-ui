@@ -12,6 +12,10 @@ ls:
   .yaml: snake_case
   .yml: snake_case
 
+  # Rule files are named after their kebab-case rule ID.
+  rule:
+    .yml: kebab-case
+
   # Workflow filenames are kebab-case (overrides the global .yml rule).
   .github/workflows:
     .yml: kebab-case
@@ -36,6 +40,7 @@ ignore:
   - openspec
 
   # Conventional names that cannot follow the global casing rules
+  - AGENTS.md
   - PLAN.md
   - README.md
   - LICENSE

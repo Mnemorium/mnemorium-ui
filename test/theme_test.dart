@@ -1,3 +1,6 @@
+/// Tests for the Mnemorium design tokens and themes.
+library;
+
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 import "package:ui/app.dart";
@@ -48,7 +51,7 @@ void main() {
       expect(caption.fontSize, 12);
       expect(caption.height, closeTo(16 / 12, 1e-9));
 
-      // Figma overline is +8% of an 11px font.
+      // important: the Figma overline is +8% of an 11px font.
       expect(AppTextStyles.overline.letterSpacing, closeTo(0.88, 1e-9));
     });
 
