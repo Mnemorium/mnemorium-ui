@@ -47,6 +47,33 @@ jobs:
       - name: Analyze
         run: flutter analyze --fatal-infos --fatal-warnings
 
+  semgrep:
+    name: Semgrep
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install Semgrep
+        run: pip install semgrep==1.187.0
+      # The community Flutter ruleset is pinned to the last commit that touched
+      # it so a change upstream cannot silently alter the results.
+      - name: Scan the Dart sources
+        env:
+          RULESET: >-
+            https://raw.githubusercontent.com/convisolabs/semgrep_rules/bc863fea9d608299ec05cfbc0c36c7a33b50d31f/flutter_baseline.yaml
+        run: >-
+          semgrep scan
+          --config "$RULESET"
+          --error
+          --metrics=off
+          --disable-version-check
+          --exclude lib/data/generated_api
+
   test:
     name: Tests
     runs-on: ubuntu-latest
