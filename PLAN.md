@@ -31,29 +31,32 @@ coverage targets.
 +-----------------------------------------------------------------------------+
 |                                 DATA LAYER                                  |
 |   lib/data/repositories/             <--->   lib/data/services/             |
-|                                              lib/data/model/ (Generated)    |
+|                                              lib/data/generated_api/        |
 |                                              media_cache_manager            |
 +-----------------------------------------------------------------------------+
                                       ^
-                                      |  (HTTP REST / JSON)
-                         [ openapi-generator-cli ]
+                                      |  (HTTP REST / HAL+JSON)
+                         [ hand-written HAL client ]
+                                      ^
+                                      |  (models generated from the pin)
+                         [ script/sync_api_contract.sh ]
                                       ^
                                       |
-                             backend/openapi.json
+            backend/openapi.json + backend/contract.json
 ```
 
 ### Architectural Component Responsibilities
 
 The Mnemorium UI directory structure enforces a strict separation of concerns across distinct layers:
 
-| Layer / Directory        | Primary Role                                                                                                                          | Testing and Verification Strategy                                    |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `lib/domain/`            | Pure Dart business entities, repository interfaces, and use-cases. Completely independent of Flutter or network frameworks.           | Unit tests (`test/domain/`) targeting 90%+ branch coverage.          |
-| `lib/data/model/`        | Strongly-typed DTOs (Data Transfer Objects) automatically generated from `openapi.json` via `openapi-generator-cli`.                  | Automated DTO parsing tests and JSON round-trip serialization tests. |
-| `lib/data/services/`     | Low-level REST API clients wrapping generated HTTP stubs and `media_cache_manager` adapters for media handling.                       | Integration tests with HTTP mock adapters (`test/data/services/`).   |
-| `lib/data/repositories/` | Concrete repository implementations bridging services to domain interfaces, mapping raw DTOs to domain models wrapped in `Result<T>`. | Repository contract verification tests (`test/data/repositories/`).  |
-| `lib/ui/<feature>/`      | Feature-based ViewModels (`view_models/`) managing UI state via `Command` abstractions, and views (`widgets/`).                       | ViewModel unit tests (`test/ui/`) and widget interaction tests.      |
-| `testing/fakes/`         | In-memory fake repository implementations and fixtures used across unit and integration test suites.                                  | Verified against domain repository contracts.                        |
+| Layer / Directory         | Primary Role                                                                                                                          | Testing and Verification Strategy                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `lib/domain/`             | Pure Dart business entities, repository interfaces, and use-cases. Completely independent of Flutter or network frameworks.           | Unit tests (`test/domain/`) targeting 90%+ branch coverage.                               |
+| `lib/data/generated_api/` | Strongly-typed DTOs generated from the pinned `backend/openapi.json`; models only, no HTTP client.                                    | Round-trip smoke test (`test/data/generated_api_test.dart`) and the contract drift check. |
+| `lib/data/services/`      | Low-level REST API clients — including the hand-written HAL-aware client — and `media_cache_manager` adapters for media handling.     | Integration tests with HTTP mock adapters (`test/data/services/`).                        |
+| `lib/data/repositories/`  | Concrete repository implementations bridging services to domain interfaces, mapping raw DTOs to domain models wrapped in `Result<T>`. | Repository contract verification tests (`test/data/repositories/`).                       |
+| `lib/ui/<feature>/`       | Feature-based ViewModels (`view_models/`) managing UI state via `Command` abstractions, and views (`widgets/`).                       | ViewModel unit tests (`test/ui/`) and widget interaction tests.                           |
+| `testing/fakes/`          | In-memory fake repository implementations and fixtures used across unit and integration test suites.                                  | Verified against domain repository contracts.                                             |
 
 ## 2. Automated Data Layer, DTO Generation, and Caching
 
@@ -63,62 +66,50 @@ caching tooling.
 
 ### OpenAPI Generator Workflow
 
-Our backend services expose an `openapi.json` specification describing all REST API endpoints, request/response
-payloads, and schema definitions. Using `openapi-generator-cli`, we compile these definitions directly into
-strongly-typed Dart DTO classes and API client stubs.
+Our backend publishes an `openapi.json` document per release, describing every REST endpoint, request and response
+payload, and schema. The client pins that document in `backend/openapi.json` and compiles its model schemas into
+strongly-typed Dart DTOs. The HTTP client stays hand-written so it can use the HAL links and embedded resources the
+document describes; the generator only produces models.
 
 ```text
-[ backend/openapi.json ]
+[ backend release: openapi.json ]
            |
            v
-[ openapi-generator-cli ]  (Dart Generator Config)
+[ script/sync_api_contract.sh ]  (fetch, verify, pin, dart-dio models only)
            |
-           +--> DTO Models   --> lib/data/model/
-           +--> API Clients  --> lib/data/services/
+           +--> backend/openapi.json + backend/contract.json
+           +--> DTO models --> lib/data/generated_api/model/ (+ .g.dart)
+           +--> HAL client  --> lib/data/services/          (hand-written)
 ```
 
 ### Generator Configuration and Pipeline Integration
 
-We utilize the official `openapi-generator-cli` tool (configured via `openapitools.json` or local CLI runner scripts)
-using the `dart` generator target.
+The pipeline is pinned twice: the wrapper by `script/sync_api_contract.sh`, and the generator jar by `openapitools.json`
+(`7.28.0`). The `dart-dio` target generates models only, with `pubName=ui` and `sourceFolder=data/generated_api`, so the
+imports are `package:ui/data/generated_api/...` and no copying is needed.
 
-#### Configuration Script
+#### Sync Script
 
-The generator is wrapped in `script/generate_api.sh`:
+`script/sync_api_contract.sh` is the only writer of the generated directory. `sync` fetches the release asset (or reads
+`--file`), verifies the digest and the version, pretty-prints the document, writes the manifest, generates the models,
+runs `build_runner` and formats the output. `check` regenerates from the pinned document and fails on any drift.
 
 ```bash
-#!/usr/bin/env bash
-set -euo pipefail
+# Pin a release and regenerate the models
+script/sync_api_contract.sh sync --tag v0.40.8
 
-SPEC_PATH="backend/openapi.json"
-OUTPUT_DIR="lib/data/generated_api"
-
-echo "Generating Dart API models and DTOs from ${SPEC_PATH}..."
-
-openapi-generator-cli generate \
-  -i "$SPEC_PATH" \
-  -g dart \
-  -o "$OUTPUT_DIR" \
-  --additional-properties=\
-pubName=mnemorium_api,\
-serializationLibrary=package_serialization,\
-nullableFields=true,\
-dateLibrary=core
-
-# Move generated DTO models and services into project structure
-mkdir -p lib/data/model lib/data/services
-cp -R "$OUTPUT_DIR/lib/model/"* lib/data/model/
-cp -R "$OUTPUT_DIR/lib/api/"* lib/data/services/
-
-# Run build_runner to generate json_serializable helpers if required
-flutter pub run build_runner build --delete-conflicting-outputs
+# Prove the committed models match the pin (the CI drift job)
+script/sync_api_contract.sh check
 ```
+
+See [docs/development/ApiContract.md](docs/development/ApiContract.md) for the triggers, the pull request and the
+bootstrap.
 
 #### Service Integration and `Result<T>` Mapping
 
-Generated DTO classes (`lib/data/model/`) strictly model API network payloads. Concrete repository implementations in
-`lib/data/repositories/` convert these raw DTOs into domain objects while handling network exceptions via a functional
-`Result<T>` pattern:
+Generated DTO classes (`lib/data/generated_api/model/`) strictly model API network payloads. Concrete repository
+implementations in `lib/data/repositories/` convert these raw DTOs into domain objects while handling network exceptions
+via a functional `Result<T>` pattern:
 
 ```dart
 import 'package:mnemorium_ui/data/model/user_dto.dart';
@@ -146,19 +137,13 @@ class UserRepositoryImpl implements UserRepository {
 }
 ```
 
-### Dedicated CLI Fixture Generators
+### JSON Fixtures (deferred)
 
-Beyond code generation for shipping DTO models, OpenAPI specifications can automatically supply mock JSON response
-payloads and golden test fixtures for service integration tests. Using `openapi-mock-generator-cli`, we compile
-schema-compliant golden files directly from `backend/openapi.json` into `test/fixtures/`:
-
-```bash
-# Generate static golden JSON fixtures for service integration tests
-npx openapi-mock-generator-cli -i backend/openapi.json -o test/fixtures/
-```
-
-These generated golden files allow `http.MockClient` and mock service adapters to execute integration tests without
-spinning up a live backend or manually writing JSON test double files.
+Schema-derived golden JSON fixtures for service tests are deferred. `openapi-mock-generator-cli` is an unmaintained
+third-party package, and no service test consumes a fixture yet; generating one per operation now would add files nobody
+exercises. Today the generated models are proven by `test/data/generated_api_test.dart`, which round-trips one
+representative HAL payload through the library. Fixtures return with the first integration test that needs a canned
+response — reviewed and versioned like any other test double, not generated blindly.
 
 ### Local Media Caching Strategy
 
@@ -241,7 +226,7 @@ Component files, classes, and directories must follow standard suffixes correspo
 | Domain Repository Contract     | `<entity>_repository.dart`      | `abstract class <Entity>Repository` | `lib/domain/repositories/`      |
 | Data Repository Implementation | `<entity>_repository_impl.dart` | `<Entity>RepositoryImpl`            | `lib/data/repositories/`        |
 | REST API Service               | `<entity>_api_service.dart`     | `<Entity>ApiService`                | `lib/data/services/`            |
-| Generated DTO                  | `<entity>_dto.dart`             | `<Entity>Dto`                       | `lib/data/model/`               |
+| Generated DTO                  | `<schema>.dart` (generator)     | `<Schema>` (generator)              | `lib/data/generated_api/model/` |
 
 ### 3.2 Comprehensive Error Handling Strategy
 
@@ -364,8 +349,9 @@ seamlessly with backend contracts.
 
 #### Service and DTO Testing Strategy
 
-- **DTO Deserialization Integrity**: Validate that raw JSON payloads produced by the backend conform to `openapi.json`
-  schemas and deserialize correctly into generated DTO instances using golden fixtures from `test/fixtures/`.
+- **DTO Deserialization Integrity**: `test/data/generated_api_test.dart` round-trips a representative HAL payload
+  through the generated models, proving the library compiles, the `_links` key mapping holds and a null field is
+  omitted. Golden fixtures from `test/fixtures/` are deferred until a service test needs one (see §2).
 - **HTTP Mock Service Adapter**: Execute service-level integration tests using `http.MockClient` or custom HTTP adapters
   to verify header injection, HTTP status code handling (200, 400, 401, 403, 500), and network timeout handling.
 - **Contract Parity**: Ensure `testing/fakes/FakeUserRepository` matches the exact behavioral contract defined in
@@ -546,14 +532,24 @@ Our GitHub Actions CI pipeline enforces static analysis, code generation checks,
 every pull request.
 
 ```text
+[ Backend release ]
+  +- Attach openapi.json to the GitHub release
+  +- Dispatch backend-contract-released to this repository
+        |
+        v
+[ Contract sync workflow ]
+  +- Verify the digest and version, pin backend/openapi.json
+  +- Regenerate lib/data/generated_api (models only)
+  +- Open or update the rolling chore/sync-api-contract pull request
+        |
 [ Developer Local Loop ]
-  +- 1. Generate DTOs and Golden Fixtures (./script/generate_api.sh)
+  +- 1. Pin or check the contract (./script/sync_api_contract.sh)
   +- 2. Run unit and widget tests (flutter test)
   +- 3. Verify OpenSpec requirements (openspec-verify-change)
         |
         v
 [ GitHub CI Pipeline ]
-  +- Step 1: OpenAPI Schema Drift Check (openapi-generator-cli)
+  +- Step 1: Contract Drift Check (script/sync_api_contract.sh check)
   +- Step 2: Static Analysis (flutter analyze)
   +- Step 3: Unit and Integration Suite (flutter test --coverage)
   +- Step 4: Coverage Threshold Verification (lcov)
@@ -565,8 +561,8 @@ every pull request.
 
 ## 6. Key Takeaways and Best Practices
 
-- **Contract-First DTO and Fixture Generation**: Use `openapi-generator-cli` for Dart models and
-  `openapi-mock-generator-cli` for golden test fixtures.
+- **Contract-First DTOs**: Pin the released document and generate models with the pinned `dart-dio` generator; keep the
+  HAL-aware HTTP client hand-written. Fixtures return with the first test that needs one.
 - **Media Caching**: Integrate `media_cache_manager` in data layer services to manage temporary vs. permanent media
   assets across platforms.
 - **Layered MVVM Architecture**: Maintain strict boundaries between `lib/domain/`, `lib/data/`, and `lib/ui/`.

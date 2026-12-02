@@ -69,6 +69,8 @@ output="$(
         covered = 0
         total = 0
         for (f in lh) {
+          # Generated API models are the OpenAPI contract, not hand-written code.
+          if (f ~ "^lib/data/generated_api/") continue
           if (f ~ pattern[i]) {
             covered += lh[f]
             total += lf[f]
@@ -88,6 +90,7 @@ output="$(
       overall_covered = 0
       overall_total = 0
       for (f in lh) {
+        if (f ~ "^lib/data/generated_api/") continue
         overall_covered += lh[f]
         overall_total += lf[f]
       }

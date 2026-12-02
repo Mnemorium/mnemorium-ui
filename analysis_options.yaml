@@ -16,6 +16,9 @@ analyzer:
     - web/**
     - windows/**
     - linux/**
+    # Generated from backend/openapi.json (script/sync_api_contract.sh); its
+    # comments are the generator's and are exempt from the comment rules.
+    - lib/data/generated_api/**
 
 linter:
   # The lint rules applied to this project can be customized in the
