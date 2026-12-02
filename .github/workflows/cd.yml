@@ -58,11 +58,13 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      # semantic-release rewrites the remote URL with GH_TOKEN, so the checkout
-      # deliberately does not persist the app token in the git config.
+      # semantic-release rewrites the remote URL with GITHUB_TOKEN. It adds the
+      # `x-access-token:` prefix for a GitHub App installation token only under
+      # that env var (GH_TOKEN is used verbatim and GitHub rejects it), so the
+      # checkout still does not persist credentials.
       - name: Release
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
         run: >
           npx --yes
           --package semantic-release@25.0.9
