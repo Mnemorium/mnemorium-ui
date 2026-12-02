@@ -90,8 +90,8 @@ After this change merges:
 
 Recovery: a failed publication is re-run for the same tag on the backend; the client treats the repeated event as a
 no-op when the bytes match, so the dispatch is safe to repeat. A failed client run can be restarted with
-`gh workflow run api-contract.yml -R Mnemorium/mnemorium-ui -f tag=<tag>`, and `dry_run: true` rehearses it without a
-pull request.
+`gh workflow run api-contract-sync.yml -R Mnemorium/mnemorium-ui -f tag=<tag>`, and `dry_run: true` rehearses it without
+a pull request.
 
 ## Local use
 
