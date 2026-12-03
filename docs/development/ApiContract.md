@@ -81,7 +81,7 @@ first dispatch for a newer release replaces it.
 
 After this change merges:
 
-1. Add `CLIENT_APP_CLIENT_ID` and `CLIENT_APP_PRIVATE_KEY` to this repository's secrets, and grant the App
+1. Add `CLIENT_CONTRACT_APP_ID` and `CLIENT_CONTRACT_APP_PRIVATE_KEY` to this repository's secrets, and grant the App
    `contents: write` and `pull_requests: write` on `Mnemorium/mnemorium-ui`.
 2. Confirm the backend variable `CLIENT_REPOSITORY` names this repository.
 3. The next release (v0.40.8 or later) dispatches automatically and opens the first pull request. The v0.40.7 tag cannot

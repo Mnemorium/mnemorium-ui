@@ -171,8 +171,8 @@ jobs:
         if: steps.changes.outputs.changed == 'true' && inputs.dry_run != true
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
         with:
-          client-id: ${{ secrets.CLIENT_APP_CLIENT_ID }}
-          private-key: ${{ secrets.CLIENT_APP_PRIVATE_KEY }}
+          client-id: ${{ secrets.CLIENT_CONTRACT_APP_ID }}
+          private-key: ${{ secrets.CLIENT_CONTRACT_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
 
