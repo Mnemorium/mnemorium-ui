@@ -4,8 +4,18 @@
     ["@semantic-release/commit-analyzer", { "preset": "conventionalcommits" }],
     ["@semantic-release/release-notes-generator", { "preset": "conventionalcommits" }],
     ["@semantic-release/changelog", { "changelogFile": "CHANGELOG.md" }],
-    ["@semantic-release/exec", { "prepareCmd": "script/version.sh set ${nextRelease.version}" }],
-    ["@semantic-release/git", { "assets": ["CHANGELOG.md", "pubspec.yaml"] }],
+    [
+      "@semantic-release/exec",
+      {
+        "prepareCmd": "script/version.sh set ${nextRelease.version} && script/release_notes.sh ${nextRelease.version}"
+      }
+    ],
+    [
+      "@semantic-release/git",
+      {
+        "assets": ["CHANGELOG.md", "pubspec.yaml", "fastlane/metadata/android/en-US/changelogs/*.txt"]
+      }
+    ],
     [
       "@semantic-release/github",
       {

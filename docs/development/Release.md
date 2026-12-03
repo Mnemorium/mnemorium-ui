@@ -2,8 +2,9 @@
 
 The client ships a GitHub release for each merge to `main` whose conventional commits call for one. semantic-release
 derives the version from those commits, bumps `pubspec.yaml`, writes `CHANGELOG.md`, then tags and publishes the
-release. The Linux packages (AppImage, DEB and RPM) and the Windows installer are built from that tag after the release
-is published and attached to it. This page covers the pipeline, the bootstrap, the permissions and the recovery.
+release. The Linux packages (AppImage, DEB and RPM), the Windows installer and the universal Android APK are built from
+that tag after the release is published and attached to it. F-Droid builds its own signed copy from the same tag through
+a metadata recipe. This page covers the pipeline, the bootstrap, the permissions and the recovery.
 
 ## Files
 
@@ -12,12 +13,18 @@ is published and attached to it. This page covers the pipeline, the bootstrap, t
 | `.github/workflows/cd.yml`                   | Runs semantic-release and publishes the tag and the release.                      |
 | `.github/workflows/linux.yml`                | Builds the Linux packages for a published release and attaches them.              |
 | `.github/workflows/windows.yml`              | Builds the Windows installer for a published release and attaches it.             |
+| `.github/workflows/android.yml`              | Builds the Android APK for a published release and attaches it.                   |
 | `.releaserc.json`                            | The semantic-release plugins and the pubspec bump command.                        |
 | `script/version.sh`                          | `get`, `set` and `check` the pubspec version; the CD and the package jobs use it. |
 | `script/build_appimage.sh`                   | Packages, flattens, verifies and checksums one AppImage.                          |
 | `script/build_deb.sh`                        | Packages, flattens, verifies and checksums one `.deb`.                            |
 | `script/build_rpm.sh`                        | Packages, flattens, verifies and checksums one `.rpm`.                            |
 | `script/build_windows.ps1`                   | Packages, flattens, verifies and checksums the Windows installer.                 |
+| `script/build_android.sh`                    | Builds, signs, flattens, verifies and checksums the Android APK.                  |
+| `script/release_notes.sh`                    | Writes the F-Droid changelog for the version the CD is cutting.                   |
+| `script/fdroid_recipe.sh`                    | Generates the F-Droid metadata for a release tag.                                 |
+| `fastlane/metadata/android/en-US/`           | Listing text, icon and per-version changelogs (F-Droid; later Play).              |
+| `android/app/build.gradle.kts`               | Android application id and the release signing configuration.                     |
 | `.fastforge/config.yaml`                     | fastforge's project metadata: app id, display name, icon, license, maintainer.    |
 | `.fastforge/packaging/windows/exe/setup.iss` | The Inno Setup script: per-user install, shortcuts, license page.                 |
 | `.fastforge/packaging/windows/exe/files/`    | The setup icon staged into the installer.                                         |
@@ -32,10 +39,12 @@ is published and attached to it. This page covers the pipeline, the bootstrap, t
 `cd.yml` runs on every push to `main` and on `workflow_dispatch`. Releases are serialised with a `release` concurrency
 group and `cancel-in-progress: false`, so two merges cannot race to bump the version.
 
-`linux.yml` and `windows.yml` run on `release: published` and on `workflow_dispatch` with a `tag` input. **The release
-event only fires when the release was created by an actor other than `GITHUB_TOKEN`**, so `cd.yml` runs semantic-release
-on a GitHub App token. A release created by hand in the UI also fires it; a release created by another workflow's
-`GITHUB_TOKEN` does not.
+`linux.yml`, `windows.yml` and `android.yml` run on `release: published` and on `workflow_dispatch` with a `tag` input.
+`android.yml` also accepts a dispatch without a tag: it then builds the selected ref and keeps the APK as a workflow
+artifact, which is how the rename and the signing are tested before a version is cut. **The release event only fires
+when the release was created by an actor other than `GITHUB_TOKEN`**, so `cd.yml` runs semantic-release on a GitHub App
+token. A release created by hand in the UI also fires it; a release created by another workflow's `GITHUB_TOKEN` does
+not.
 
 Both workflows must exist on `main` before the first release. GitHub loads a `release`-triggered workflow from the
 default branch, not from the tag.
@@ -136,17 +145,85 @@ directory is gone. It writes a `sha256sum`-compatible `.sha256` beside the artif
 Signing with SignPath Foundation is tracked in [#4](https://github.com/Mnemorium/mnemorium-ui/issues/4); until it lands,
 the installer is published like the Linux packages, with a checksum.
 
+## The Android job
+
+`android.yml` builds one **universal** APK on `ubuntu-24.04`: JDK 17, Android platform 36 with build-tools 34.0.0 and
+36.0.0, Flutter 3.50.1 and the Gradle cache. `script/build_android.sh` runs `flutter pub get` and
+`flutter build apk --release` with the tag version as `build-name` and the pubspec build number as `build-number`, then:
+
+1. re-signs the APK with `apksigner` from **build-tools 34.0.0** — F-Droid's verification tooling cannot read the
+   signature blocks written by 35+, so the release must be signed by 34;
+2. checks the package id (`io.github.mnemorium.ui`), `versionCode`, `versionName`, the `arm64-v8a`, `armeabi-v7a` and
+   `x86_64` libraries, the signing certificate against `ANDROID_CERT_SHA256`, and 16 KB page alignment;
+3. writes `mnemorium-ui-X.Y.Z.apk` and its `.sha256` next to it.
+
+The universal APK is deliberate: a split-per-ABI build adds `1000 * ABI` to every `versionCode`, so a user who installs
+a split can never be offered a later universal build. One APK keeps a single `versionCode` — the pubspec build number,
+which the CD sets to `GITHUB_RUN_NUMBER` — across GitHub, F-Droid and, later, Play. It carries the three Flutter ABIs
+and is therefore larger than a split build.
+
+**Signing.** The keystore is not in the repository. The workflow decodes `ANDROID_KEYSTORE_BASE64` into
+`$RUNNER_TEMP/mnemorium-release.jks` and writes the gitignored `android/key.properties` from
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and the same password as the key password (PKCS12 uses one). Without
+`key.properties`, Gradle falls back to the debug key so `flutter run --release` still works locally, but the script then
+refuses to publish: it compares the APK certificate with `ANDROID_CERT_SHA256` (a repository variable) or, locally, with
+the certificate in the keystore. The key is the app's identity: losing it means no further updates, and leaking it means
+anyone can sign an update that users install. Keep offline copies beside the password.
+
+The NDK is Flutter's `flutter.ndkVersion`, `28.2.13676358`, and `minSdk` is Flutter's 24; `targetSdk` is 36. Both are
+recorded in the F-Droid recipe, which pins the same NDK.
+
+**Testing without a release.** Run the workflow manually with an empty `tag`: it builds the dispatched ref, verifies the
+signature and uploads `mnemorium-ui-X.Y.Z-apk` as a workflow artifact. Nothing is published, so this is the way to check
+the rename, the icon and the signing on a device.
+
+## F-Droid
+
+F-Droid builds from source on its own buildserver and needs a metadata file in its `fdroiddata` repository; there is no
+publish API. `script/fdroid_recipe.sh --tag vX.Y.Z` generates `dist/io.github.mnemorium.ui.yml`, which is copied to the
+`fdroiddata` fork as `metadata/io.github.mnemorium.ui.yml`:
+
+```sh
+ANDROID_CERT_SHA256="$(gh variable get ANDROID_CERT_SHA256)" \
+  script/fdroid_recipe.sh --tag v0.1.0
+```
+
+The file carries the tag's commit, `versionName`, `versionCode`, `License: MIT`, `Categories: Multimedia`, an
+`AllowedAPKSigningKeys` entry with the release certificate, and a `Builds` entry that:
+
+- uses `srclibs: flutter@3.50.1`, pins `ndk: 28.2.13676358` and runs `pub get --enforce-lockfile`;
+- moves the checkout to `/home/runner/work/mnemorium-ui/mnemorium-ui`, the path the GitHub runner builds at, because
+  Flutter embeds absolute build paths and F-Droid compares the two builds;
+- builds the universal APK and names the release asset as `binary:`, so F-Droid publishes **our** signed APK when its
+  rebuild is identical — reproducible builds — instead of signing its own;
+- sets `AutoUpdateMode: Version` with `UpdateCheckMode: Tags`, so later `vX.Y.Z` tags are picked up without another MR.
+
+The changelog is `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`, written by `script/release_notes.sh`
+from the top `CHANGELOG.md` section. It is capped at 500 characters and is part of the release commit, because F-Droid
+reads metadata from the tagged commit; `default.txt` is the fallback. Submit after the first usable build exists:
+F-Droid reviewers install and test what they package, and a placeholder app is a weak first listing.
+
+**If the reproduction does not match**, F-Droid skips that version rather than publishing anything. The usual causes are
+path or toolchain drift (JDK, build-tools, NDK) or a generated file the recipe does not pin. The fallback is to remove
+`binary:` and `AllowedAPKSigningKeys` so F-Droid signs its own build, which is simple but permanent: F-Droid users then
+cannot move to the GitHub APK without uninstalling. That is why the recipe is attempted first.
+
 ## Identity
 
 The Linux packages are the first place the placeholder identity became visible, so `linux/` was renamed in the same
 change:
 
-| Setting          | Value                            |
-| ---------------- | -------------------------------- |
-| `APPLICATION_ID` | `io.github.mnemorium.ui`         |
-| `BINARY_NAME`    | `mnemorium-ui`                   |
-| Desktop file     | `io.github.mnemorium.ui.desktop` |
-| Window title     | `Mnemorium`                      |
+| Setting                 | Value                            |
+| ----------------------- | -------------------------------- |
+| `APPLICATION_ID`        | `io.github.mnemorium.ui`         |
+| `BINARY_NAME`           | `mnemorium-ui`                   |
+| Desktop file            | `io.github.mnemorium.ui.desktop` |
+| Window title            | `Mnemorium`                      |
+| Android `applicationId` | `io.github.mnemorium.ui`         |
+| Android `namespace`     | `io.github.mnemorium.ui`         |
+
+The Android application id is permanent on F-Droid and Play once published, and the signing key is frozen with it, so
+both were settled before the first APK was attached to a release.
 
 The Dart package stays `ui`, so imports are unchanged. The runner calls `g_set_prgname(APPLICATION_ID)`, so the window
 reports the same app id as the desktop entry and docks match them without an extra `StartupWMClass` line. The AppImage
@@ -170,8 +247,12 @@ the two secrets `APP_CLIENT_ID` and `APP_PRIVATE_KEY`. If a ruleset protects `ma
 bypass list: semantic-release pushes the release commit and tags directly. The app does not need Issues, Pull requests
 or Workflows permissions; the release commit never touches a workflow file.
 
-`linux.yml` and `windows.yml` use the job's `GITHUB_TOKEN` with `permissions: contents: write` to upload assets; they do
-not use the app.
+`linux.yml`, `windows.yml` and `android.yml` use the job's `GITHUB_TOKEN` with `permissions: contents: write` to upload
+assets; they do not use the app.
+
+The Android job additionally reads the repository secrets `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`, and
+the variables `ANDROID_KEY_ALIAS` (`mnemorium`) and `ANDROID_CERT_SHA256` (the certificate digest the APK must carry,
+lower-case hex). The two variables are public: the alias is an entry name and the digest is printed by every APK.
 
 ## Recovery
 
@@ -204,6 +285,17 @@ and verify the download with:
 ```sh
 sha256sum -c mnemorium-ui-0.1.0-windows-x64-setup.exe.sha256
 ```
+
+A failed Android run leaves the release without its APK. Re-run it the same way and check the download:
+
+```sh
+gh workflow run android.yml --repo Mnemorium/mnemorium-ui -f tag=v0.1.0
+sha256sum -c mnemorium-ui-0.1.0.apk.sha256
+```
+
+F-Droid is not part of the release workflow: a failed reproduction or a rejected update is fixed by editing the
+`fdroiddata` metadata, not by re-running the CD. The recipe for a given tag can be regenerated at any time with
+`script/fdroid_recipe.sh`.
 
 If the release exists but the asset is missing, check that the release is published (not a draft) and that the release
 was created by the app token; a release created with `GITHUB_TOKEN` never triggers the package workflows.
@@ -239,3 +331,22 @@ The Windows script is separate because its toolchain only exists on Windows:
 It needs `flutter`, `fastforge` and Inno Setup 6 on `PATH` (or in `INNO_SETUP_PATH`), plus Visual Studio with the C++
 workload, which supplies both the compiler and the runtime DLLs. The `fastforge` version in `devenv.nix`, `linux.yml`
 and `windows.yml` is one pin: bump all three together.
+
+The Android script needs a JDK, `ANDROID_HOME` with platform 36, and a local `android/key.properties` pointing at the
+release keystore (the file is gitignored):
+
+```properties
+storeFile=/absolute/path/to/mnemorium-release.jks
+storePassword=…
+keyAlias=mnemorium
+keyPassword=…
+```
+
+```sh
+script/build_android.sh --version 0.1.0 --output dist
+```
+
+`script/build_android.sh` re-signs with `apksigner` from **build-tools 34.0.0**, the version F-Droid can verify. The dev
+shell installs build-tools 36 only, so a local run falls back to the newest `apksigner` with a warning and its APK is
+not reproducible; install 34.0.0 with `sdkmanager` when testing the signature F-Droid will see. The script refuses an
+APK whose certificate does not match `ANDROID_CERT_SHA256`, or the keystore when that variable is unset.

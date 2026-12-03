@@ -37,6 +37,9 @@ ignore:
   - web
   - windows
 
+  # Store metadata follows the store-mandated layout (fastlane, locale names).
+  - fastlane
+
   # Specs use their own naming conventions
   - openspec
 
