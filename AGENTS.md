@@ -65,6 +65,7 @@ devenv tasks run test:coverage
 devenv tasks run build:web
 ```
 
-Pre-commit runs nixfmt, shellcheck/shfmt, ls-lint, markdownlint, prettier, yamllint, the rulebook checks,
-`flutter analyze` and a release web build. Run the relevant checks before committing. PR titles must use a conventional
-type: `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `build`, `ci` or `chore`.
+Pre-commit runs nixfmt, shellcheck/shfmt, dart format, ls-lint, markdownlint, prettier, yamllint, the rulebook checks,
+betterleaks, semgrep on the changed Dart sources, GitHub workflows and Dockerfile, hadolint on the Dockerfile,
+`flutter analyze`, `flutter test --coverage` and a release web build. Run the relevant checks before committing. PR
+titles must use a conventional type: `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `build`, `ci` or `chore`.

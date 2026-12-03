@@ -28,6 +28,11 @@ let
     }
     .${releaseTarget};
 
+  # The Flutter security ruleset, pinned to the same upstream commit as the
+  # `semgrep` job in .github/workflows/flutter.yml. Bump both together so the
+  # pre-commit hook and CI judge a commit with the same rules.
+  semgrepDartRuleset = "https://raw.githubusercontent.com/convisolabs/semgrep_rules/bc863fea9d608299ec05cfbc0c36c7a33b50d31f/flutter_baseline.yaml";
+
   appimagetoolVersion = "1.9.1";
 
   appimagetoolHash =
@@ -157,6 +162,7 @@ in
     pkgs.dpkg
     pkgs.file
     pkgs.git
+    pkgs.hadolint
     pkgs.jdk17
     pkgs.jq
     pkgs.ls-lint
@@ -170,7 +176,11 @@ in
     pkgs.shfmt
     pkgs.xz
     pkgs.yq
+    # The rolling nixpkgs semgrep-core fails to build (patchelf aborts while
+    # patching it), so take semgrep from the same channel as Flutter.
+    unstable.semgrep
     unstable.gtk3
+    multiverse.betterleaks."1.8.1"
     multiverse.nixfmt."1.5.0"
     multiverse.prettier."3.8.3"
     multiverse.yamllint."1.37.1"
@@ -181,6 +191,19 @@ in
   git-hooks.hooks = {
     # === commit message
     commitizen.enable = true;
+
+    # === secrets
+    betterleaks = {
+      enable = true;
+      name = "betterleaks";
+      # The CI action scans git history; locally scan the staged diff. `--redact`
+      # keeps a finding out of the terminal, as the CI action does.
+      entry = "betterleaks git --staged --config .betterleaks.toml --redact --no-banner --no-color";
+      language = "system";
+      pass_filenames = false;
+      always_run = true;
+      fail_fast = true;
+    };
 
     # === shell
     shellcheck.enable = true;
@@ -258,7 +281,46 @@ in
       fail_fast = true;
     };
 
+    # === github actions
+    semgrep-github-actions = {
+      enable = true;
+      name = "semgrep GitHub Actions";
+      # The registry ruleset used by the semgrep job in
+      # .github/workflows/github-actions.yml.
+      entry = "semgrep scan --config p/github-actions --error --metrics=off --disable-version-check";
+      language = "system";
+      pass_filenames = true;
+      files = "^\\.github/workflows/.*\\.ya?ml$";
+      fail_fast = true;
+    };
+
     # === dart / flutter
+    dart-format = {
+      enable = true;
+      name = "dart format";
+      # Format the staged files and stage the result, so the commit carries the
+      # formatted content instead of failing on the rewrite.
+      entry = "script/dart_format_stage.sh";
+      language = "system";
+      pass_filenames = true;
+      files = "\\.dart$";
+      fail_fast = true;
+    };
+
+    semgrep-flutter = {
+      enable = true;
+      name = "semgrep Flutter";
+      # git-hooks hands this hook only the staged Dart files whose names match
+      # `files`, so a commit scans just the code it changes. The generated API
+      # models are the generator's output, matching the CI job's --exclude.
+      entry = "semgrep scan --config ${semgrepDartRuleset} --error --metrics=off --disable-version-check";
+      language = "system";
+      pass_filenames = true;
+      files = "\\.dart$";
+      excludes = [ "^lib/data/generated_api/" ];
+      fail_fast = true;
+    };
+
     flutter-analyze = {
       enable = true;
       name = "flutter analyze";
@@ -270,6 +332,19 @@ in
       fail_fast = true;
     };
 
+    flutter-coverage = {
+      enable = true;
+      name = "flutter test --coverage";
+      # TODO: drop --no-enforce once the baseline coverage is established; the
+      # CI coverage job fails when a per-layer target is missed.
+      entry = "script/check_coverage.sh --no-enforce";
+      language = "system";
+      # The suite always runs on the whole package.
+      pass_filenames = false;
+      files = "(\\.dart$|^pubspec\\.(yaml|lock)$|^analysis_options\\.yaml$|^assets/.*|^script/check_coverage\\.sh$)";
+      fail_fast = true;
+    };
+
     flutter-build = {
       enable = true;
       name = "flutter build web";
@@ -278,6 +353,31 @@ in
       # The build always compiles the whole app.
       pass_filenames = false;
       files = "(\\.dart$|^pubspec\\.(yaml|lock)$|^analysis_options\\.yaml$|^web/.*|^assets/.*)";
+      fail_fast = true;
+    };
+
+    # === docker
+    hadolint = {
+      enable = true;
+      name = "hadolint";
+      # Same threshold as the hadolint job in .github/workflows/docker.yml, so a
+      # local commit and CI fail on the same warnings.
+      entry = "hadolint --failure-threshold warning";
+      language = "system";
+      pass_filenames = true;
+      files = "Dockerfile$";
+      fail_fast = true;
+    };
+
+    semgrep-dockerfile = {
+      enable = true;
+      name = "semgrep Dockerfile";
+      # The registry ruleset used by the semgrep job in
+      # .github/workflows/docker.yml.
+      entry = "semgrep scan --config p/dockerfile --error --metrics=off --disable-version-check";
+      language = "system";
+      pass_filenames = true;
+      files = "Dockerfile$";
       fail_fast = true;
     };
   };

@@ -3,12 +3,30 @@
 # defined in PLAN.md § 4.5.
 #
 # Usage:
-#   script/check_coverage.sh
+#   script/check_coverage.sh [--no-enforce]
+#
+# --no-enforce reports the per-layer coverage without failing when a target is
+# missed. The tests and the report itself must still succeed.
 #
 # Layers with no instrumented files are reported as "skipped" rather than
 # failing, so the gate starts enforcing as soon as a layer gains code under
 # test.
 set -euo pipefail
+
+enforce=1
+for arg in "$@"; do
+	case "$arg" in
+	--no-enforce) enforce=0 ;;
+	-h | --help)
+		printf 'Usage: %s [--no-enforce]\n' "$0"
+		exit 0
+		;;
+	*)
+		printf 'error: unknown option: %s\n' "$arg" >&2
+		exit 64
+		;;
+	esac
+done
 
 lcov_file="coverage/lcov.info"
 
@@ -26,7 +44,7 @@ fi
 
 failed=0
 output="$(
-	awk '
+	awk -v enforce="${enforce}" '
     BEGIN {
       n = 4
       label[1] = "lib/domain"
@@ -97,7 +115,8 @@ output="$(
       overall = (overall_total == 0) ? 0 : 100 * overall_covered / overall_total
       printf "| overall | %d | %d | %.1f%% | n/a | report |\n", \
         overall_covered, overall_total, overall
-      exit failed
+      # In report-only mode a missed target is informational, not an error.
+      exit (failed && enforce == 1) ? 1 : 0
     }
   ' "${lcov_file}"
 )" || failed=1
