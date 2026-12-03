@@ -3,7 +3,7 @@
 #
 # Modes:
 #   sync   fetch (or read) one document, verify it, pin it under backend/, then
-#          regenerate lib/data/generated_api from it (default)
+#          regenerate lib/data/model/api from it (default)
 #   check  regenerate from the pinned document and fail on any drift, and verify
 #          that the manifest still describes the committed document
 #
@@ -45,8 +45,8 @@ readonly GENERATOR_TARGET="dart-dio"
 readonly GENERATOR_PACKAGE="@openapitools/openapi-generator-cli"
 readonly SPEC_PATH="backend/openapi.json"
 readonly MANIFEST_PATH="backend/contract.json"
-readonly GENERATED_DIR="lib/data/generated_api"
-readonly GENERATOR_PROPERTIES="pubName=ui,sourceFolder=data/generated_api,serializationLibrary=json_serializable,enumUnknownDefaultCase=true,dateLibrary=core"
+readonly GENERATED_DIR="lib/data/model/api"
+readonly GENERATOR_PROPERTIES="pubName=ui,sourceFolder=data/model,modelPackage=api,serializationLibrary=json_serializable,enumUnknownDefaultCase=true,dateLibrary=core"
 readonly GENERATOR_SELECTORS="models,modelDocs=false,modelTests=false"
 
 MODE="sync"
@@ -79,7 +79,7 @@ Usage:
   script/sync_api_contract.sh sync --file PATH [options]
   script/sync_api_contract.sh check
 
-  sync pins a released contract and regenerates lib/data/generated_api.
+  sync pins a released contract and regenerates lib/data/model/api.
   check regenerates from the pinned contract and fails on any drift.
 
 Options for sync:
@@ -297,9 +297,9 @@ generate_models() {
 		cat "${TMP}/generator.log" >&2
 		die "the generator failed; its log is above"
 	fi
-	if [[ ! -d ${out}/${GENERATED_DIR}/model ]]; then
+	if [[ ! -d ${out}/${GENERATED_DIR} ]]; then
 		cat "${TMP}/generator.log" >&2
-		die "the generator wrote no ${GENERATED_DIR}/model"
+		die "the generator wrote no ${GENERATED_DIR}"
 	fi
 	if grep -qi 'warn' "${TMP}/generator.log"; then
 		grep -i 'warn' "${TMP}/generator.log" >&2 || true
@@ -341,7 +341,7 @@ write_summary() {
 		paths="$(list_delta "${previous_spec}" "${new_spec}" '.paths // {}')"
 		schemas="$(list_delta "${previous_spec}" "${new_spec}" '.components.schemas // {}')"
 	fi
-	models="$(find "${GENERATED_DIR}/model" -type f -name '*.dart' ! -name '*.g.dart' | wc -l | tr -d ' ')"
+	models="$(find "${GENERATED_DIR}" -type f -name '*.dart' ! -name '*.g.dart' | wc -l | tr -d ' ')"
 
 	{
 		printf '### Contract\n\n'

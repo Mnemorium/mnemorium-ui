@@ -6,7 +6,7 @@
   server designed for home use. The server, API and media library live in that other repository; only the client is
   here.
 - The client targets **Android, Linux, Windows and Web**.
-- The API models under `lib/data/generated_api/` are generated from the backend contract pinned in `backend/`; see
+- The API models under `lib/data/model/api/` are generated from the backend contract pinned in `backend/`; see
   [docs/development/ApiContract.md](docs/development/ApiContract.md). Do not edit them by hand.
 
 ## Development environment

@@ -31,7 +31,7 @@ coverage targets.
 +-----------------------------------------------------------------------------+
 |                                 DATA LAYER                                  |
 |   lib/data/repositories/             <--->   lib/data/services/             |
-|                                              lib/data/generated_api/        |
+|                                              lib/data/model/api/        |
 |                                              media_cache_manager            |
 +-----------------------------------------------------------------------------+
                                       ^
@@ -49,14 +49,14 @@ coverage targets.
 
 The Mnemorium UI directory structure enforces a strict separation of concerns across distinct layers:
 
-| Layer / Directory         | Primary Role                                                                                                                          | Testing and Verification Strategy                                                         |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `lib/domain/`             | Pure Dart business entities, repository interfaces, and use-cases. Completely independent of Flutter or network frameworks.           | Unit tests (`test/domain/`) targeting 90%+ branch coverage.                               |
-| `lib/data/generated_api/` | Strongly-typed DTOs generated from the pinned `backend/openapi.json`; models only, no HTTP client.                                    | Round-trip smoke test (`test/data/generated_api_test.dart`) and the contract drift check. |
-| `lib/data/services/`      | Low-level REST API clients — including the hand-written HAL-aware client — and `media_cache_manager` adapters for media handling.     | Unit tests with HTTP adapters and integration tests against the pinned backend container. |
-| `lib/data/repositories/`  | Concrete repository implementations bridging services to domain interfaces, mapping raw DTOs to domain models wrapped in `Result<T>`. | Repository contract verification tests (`test/data/repositories/`).                       |
-| `lib/ui/<feature>/`       | Feature-based ViewModels (`view_models/`) managing UI state via `Command` abstractions, and views (`widgets/`).                       | ViewModel unit tests (`test/ui/`) and widget interaction tests.                           |
-| `testing/fakes/`          | In-memory fake repository implementations and fixtures used across unit and integration test suites.                                  | Verified against domain repository contracts.                                             |
+| Layer / Directory        | Primary Role                                                                                                                          | Testing and Verification Strategy                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `lib/domain/`            | Pure Dart business entities, repository interfaces, and use-cases. Completely independent of Flutter or network frameworks.           | Unit tests (`test/domain/`) targeting 90%+ branch coverage.                               |
+| `lib/data/model/api/`    | Strongly-typed DTOs generated from the pinned `backend/openapi.json`; models only, no HTTP client.                                    | Round-trip smoke test (`test/data/model/api_test.dart`) and the contract drift check.     |
+| `lib/data/services/`     | Low-level REST API clients — including the hand-written HAL-aware client — and `media_cache_manager` adapters for media handling.     | Unit tests with HTTP adapters and integration tests against the pinned backend container. |
+| `lib/data/repositories/` | Concrete repository implementations bridging services to domain interfaces, mapping raw DTOs to domain models wrapped in `Result<T>`. | Repository contract verification tests (`test/data/repositories/`).                       |
+| `lib/ui/<feature>/`      | Feature-based ViewModels (`view_models/`) managing UI state via `Command` abstractions, and views (`widgets/`).                       | ViewModel unit tests (`test/ui/`) and widget interaction tests.                           |
+| `testing/fakes/`         | In-memory fake repository implementations and fixtures used across unit and integration test suites.                                  | Verified against domain repository contracts.                                             |
 
 ## 2. Automated Data Layer, DTO Generation, and Caching
 
@@ -78,15 +78,15 @@ document describes; the generator only produces models.
 [ script/sync_api_contract.sh ]  (fetch, verify, pin, dart-dio models only)
            |
            +--> backend/openapi.json + backend/contract.json
-           +--> DTO models --> lib/data/generated_api/model/ (+ .g.dart)
+           +--> DTO models --> lib/data/model/api/ (+ .g.dart)
            +--> HAL client  --> lib/data/services/          (hand-written)
 ```
 
 ### Generator Configuration and Pipeline Integration
 
 The pipeline is pinned twice: the wrapper by `script/sync_api_contract.sh`, and the generator jar by `openapitools.json`
-(`7.28.0`). The `dart-dio` target generates models only, with `pubName=ui` and `sourceFolder=data/generated_api`, so the
-imports are `package:ui/data/generated_api/...` and no copying is needed.
+(`7.28.0`). The `dart-dio` target generates models only, with `pubName=ui`, `sourceFolder=data/model` and
+`modelPackage=api`, so the imports are `package:ui/data/model/api/...` and no copying is needed.
 
 #### Sync Script
 
@@ -107,9 +107,9 @@ bootstrap.
 
 #### Service Integration and `Result<T>` Mapping
 
-Generated DTO classes (`lib/data/generated_api/model/`) strictly model API network payloads. Concrete repository
-implementations in `lib/data/repositories/` convert these raw DTOs into domain objects while handling network exceptions
-via a functional `Result<T>` pattern:
+Generated DTO classes (`lib/data/model/api/`) strictly model API network payloads. Concrete repository implementations
+in `lib/data/repositories/` convert these raw DTOs into domain objects while handling network exceptions via a
+functional `Result<T>` pattern:
 
 ```dart
 import 'package:mnemorium_ui/data/model/user_dto.dart';
@@ -165,8 +165,8 @@ generated models and the API the tests exercise, so a suite cannot pass against 
 - **No canned fixtures**: response bodies are recorded from a live call, and assertions target the typed models and HAL
   links rather than a checked-in copy of the bytes.
 
-The generated models stay proven independently by `test/data/generated_api_test.dart`, which round-trips a
-representative HAL payload through the library without needing a container.
+The generated models stay proven independently by `test/data/model/api_test.dart`, which round-trips a representative
+HAL payload through the library without needing a container.
 
 ### Local Media Caching Strategy
 
@@ -244,12 +244,12 @@ Component files, classes, and directories must follow standard suffixes correspo
 
 | Architectural Component        | File Naming Convention          | Class Naming Convention             | Directory Location              |
 | ------------------------------ | ------------------------------- | ----------------------------------- | ------------------------------- |
-| Feature View                   | `<feature>_screen.dart`         | `<Feature>Screen`                   | `lib/ui/<feature>/widgets/`     |
+| Feature View                   | `<feature>_view.dart`           | `<Feature>View`                     | `lib/ui/<feature>/widgets/`     |
 | Feature ViewModel              | `<feature>_view_model.dart`     | `<Feature>ViewModel`                | `lib/ui/<feature>/view_models/` |
 | Domain Repository Contract     | `<entity>_repository.dart`      | `abstract class <Entity>Repository` | `lib/domain/repositories/`      |
 | Data Repository Implementation | `<entity>_repository_impl.dart` | `<Entity>RepositoryImpl`            | `lib/data/repositories/`        |
 | REST API Service               | `<entity>_api_service.dart`     | `<Entity>ApiService`                | `lib/data/services/`            |
-| Generated DTO                  | `<schema>.dart` (generator)     | `<Schema>` (generator)              | `lib/data/generated_api/model/` |
+| Generated DTO                  | `<schema>.dart` (generator)     | `<Schema>` (generator)              | `lib/data/model/api/`           |
 
 ### 3.2 Comprehensive Error Handling Strategy
 
@@ -372,9 +372,9 @@ seamlessly with backend contracts.
 
 #### Service and DTO Testing Strategy
 
-- **DTO Deserialization Integrity**: `test/data/generated_api_test.dart` round-trips a representative HAL payload
-  through the generated models, proving the library compiles, the `_links` key mapping holds and a null field is
-  omitted. The service suite repeats the round-trip on live responses from the backend container (see §2).
+- **DTO Deserialization Integrity**: `test/data/model/api_test.dart` round-trips a representative HAL payload through
+  the generated models, proving the library compiles, the `_links` key mapping holds and a null field is omitted. The
+  service suite repeats the round-trip on live responses from the backend container (see §2).
 - **Backend Container Integration**: Execute service-level integration tests against the released image pinned in
   `backend/contract.json` (`wpelletier/mnemorium:<version>`); `testcontainers_dart` starts the container and waits on
   `GET /health`. Verify header injection, HTTP status handling (200, 400, 401, 403, 500), timeout handling and HAL
@@ -532,7 +532,7 @@ flutter test --coverage
 
 # 2. Filter out generated DTO models, asset files, and UI previews
 lcov --remove coverage/lcov.info \
-  'lib/data/generated_api/*' \
+  'lib/data/model/api/*' \
   'lib/config/assets.dart' \
   'lib/ui/core/previews/*' \
   '*.g.dart' \
@@ -565,7 +565,7 @@ every pull request.
         v
 [ Contract sync workflow ]
   +- Verify the digest and version, pin backend/openapi.json
-  +- Regenerate lib/data/generated_api (models only)
+  +- Regenerate lib/data/model/api (models only)
   +- Open or update the rolling chore/sync-api-contract pull request
         |
 [ Developer Local Loop ]

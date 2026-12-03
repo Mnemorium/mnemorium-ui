@@ -5,13 +5,13 @@ the pin, the sync pipeline, the pull request, and the recovery.
 
 ## Files
 
-| Path                            | Role                                                                 |
-| ------------------------------- | -------------------------------------------------------------------- |
-| `backend/openapi.json`          | The pinned document, pretty-printed for review.                      |
-| `backend/contract.json`         | Provenance: version, tag, backend commit, digests, generator pin.    |
-| `lib/data/generated_api/model/` | Generated models and their `.g.dart` files. **Do not edit by hand.** |
-| `script/sync_api_contract.sh`   | The only writer: `sync` pins and generates, `check` proves no drift. |
-| `openapitools.json`             | Pins the generator jar the models are built with.                    |
+| Path                          | Role                                                                 |
+| ----------------------------- | -------------------------------------------------------------------- |
+| `backend/openapi.json`        | The pinned document, pretty-printed for review.                      |
+| `backend/contract.json`       | Provenance: version, tag, backend commit, digests, generator pin.    |
+| `lib/data/model/api/`         | Generated models and their `.g.dart` files. **Do not edit by hand.** |
+| `script/sync_api_contract.sh` | The only writer: `sync` pins and generates, `check` proves no drift. |
+| `openapitools.json`           | Pins the generator jar the models are built with.                    |
 
 `release_sha256` is the digest of the release bytes. `spec_sha256` is the digest of the pretty-printed copy in the
 repository, so a hand edit is detectable. The manifest carries no timestamp, so a re-run is byte-identical.
@@ -50,14 +50,14 @@ the `BACKEND_REPOSITORY` variable (default `Mnemorium/mnemorium`). A payload can
 
 - models only (`--global-property models,modelDocs=false,modelTests=false`), so no HTTP client is generated: the
   HAL-aware client is hand-written;
-- `pubName=ui`, `sourceFolder=data/generated_api`, so imports are `package:ui/data/generated_api/...` and no copying or
-  import rewriting is needed;
+- `pubName=ui`, `sourceFolder=data/model`, `modelPackage=api`, so imports are `package:ui/data/model/api/...` and no
+  copying or import rewriting is needed;
 - `json_serializable`, `enumUnknownDefaultCase=true` (an unknown enum case does not break an older client) and
   `dateLibrary=core`;
 - `build_runner` writes the `.g.dart` files, and `dart format` with the CI Flutter version keeps the output canonical.
 
 The generated directory is exempt from the comment rules (`docs/development/TechnicalDesign.md`), excluded from
-`flutter analyze` and filtered out of the coverage gate. `test/data/generated_api_test.dart` round-trips a HAL payload
+`flutter analyze` and filtered out of the coverage gate. `test/data/model/api_test.dart` round-trips a HAL payload
 through the models, which also proves the library compiles.
 
 The generator labels OpenAPI 3.1 support as beta. A construct it cannot express fails the sync job, and the pin does not

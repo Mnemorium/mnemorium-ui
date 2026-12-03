@@ -72,7 +72,7 @@ jobs:
           --error
           --metrics=off
           --disable-version-check
-          --exclude lib/data/generated_api
+          --exclude lib/data/model/api
 
   test:
     name: Tests

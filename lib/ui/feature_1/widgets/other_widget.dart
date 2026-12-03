@@ -8,8 +8,8 @@
 // WHAT BELONGS HERE
 //   - Widgets that belong to this feature and only this feature: list rows,
 //     headers, form sections, cards, empty states.
-//   - Small presentational pieces extracted from the screen to keep
-//     `feature_1_screen.dart` readable.
+//   - Small presentational pieces extracted from the view to keep
+//     `feature_1_view.dart` readable.
 //   - One public widget per file, named after the widget
 //     (`feature_1_list_item.dart`, `feature_1_header.dart`, ...).
 //
@@ -17,7 +17,7 @@
 //   - Anything another feature also needs — promote it to `ui/core/ui/`.
 //   - Repository/service/view-model construction.
 //   - Business rules or data fetching.
-//   - Its own `Scaffold`; only the screen owns one.
+//   - Its own `Scaffold`; only the view owns one.
 //
 // RULES
 //   - Receive everything through the constructor: data in, callbacks out.

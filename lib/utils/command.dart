@@ -25,10 +25,10 @@
 //   - Retry policy, logging of user-facing messages.
 //
 // WHY IT EXISTS
-//   - It turns "call this async method" into a listenable object, so screens can
+//   - It turns "call this async method" into a listenable object, so views can
 //     render loading/error/success declaratively and dispose listeners safely.
 //
 // RULES
-//   - View models expose commands; screens `addListener`/`ListenableBuilder`
+//   - View models expose commands; views `addListener`/`ListenableBuilder`
 //     on them and call `clearResult()` once a result has been consumed.
 //   - Only add a new utility here when a second feature needs it.

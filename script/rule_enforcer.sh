@@ -399,7 +399,7 @@ require_matches() {
 # generator's output, not hand-written prose.
 dart_sources() {
 	find lib test testing -type f -name '*.dart' \
-		-not -path 'lib/data/generated_api/*' 2>/dev/null | sort
+		-not -path 'lib/data/model/api/*' 2>/dev/null | sort
 }
 
 # has_code <file> — the file carries at least one line that is neither blank nor a comment. A
@@ -431,7 +431,7 @@ check_sty_dart_001() {
 		# The generated API models are the generator's prose, not hand-written comments;
 		# TechnicalDesign.md exempts the directory, so its allowlist does not apply.
 		case "$file" in
-		lib/data/generated_api/*) continue ;;
+		lib/data/model/api/*) continue ;;
 		esac
 		has_code "$file" || continue
 		allowed="$(awk -v target="$line" '
@@ -488,7 +488,7 @@ check_sty_dart_002() {
 	# A generated model's `///` doc comments come from the OpenAPI descriptions; a
 	# description that names a rule is not a hand-written header citing one.
 	local output
-	if ! output="$(scan_short_filtered "$id" '^lib/data/generated_api/' lib '!lib/data/generated_api/**')"; then
+	if ! output="$(scan_short_filtered "$id" '^lib/data/model/api/' lib '!lib/data/model/api/**')"; then
 		printf '%s\n' "$output" >&2
 		result=1
 	fi

@@ -8,7 +8,7 @@
 // WHAT BELONGS HERE
 //   - Public top-level `Widget Function(Widget)` wrappers for the `wrapper:`
 //     argument of `@MnemoriumPreview`.
-//   - Dependency injection for screens: a preview has no `MultiProvider` from
+//   - Dependency injection for views: a preview has no `MultiProvider` from
 //     `main_*.dart`, so a wrapper supplies fake repositories via
 //     `package:provider`:
 //
@@ -23,7 +23,7 @@
 //         );
 //       }
 //
-//   - Scaffolding a screen needs but the previewer does not provide, such as
+//   - Scaffolding a view needs but the previewer does not provide, such as
 //     `Localizations`, a `ScaffoldMessenger` or inherited app state.
 //
 // WHAT DOES NOT BELONG HERE

@@ -7,8 +7,8 @@ import "package:ui/ui/core/themes/theme.dart";
 
 /// Mnemorium.
 ///
-/// The theme layer is in place; this is a placeholder home screen until the
-/// real feature screens are built.
+/// The theme layer is in place; this is a placeholder home view until the
+/// real feature views are built.
 class MnemoriumApp extends StatelessWidget {
   const new({super.key});
 

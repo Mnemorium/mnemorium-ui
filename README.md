@@ -13,10 +13,11 @@ Already real code (do not treat as placeholders):
 - `lib/ui/core/themes/` — the complete design system (colours, dimens, typography, gradients, shadows, semantic colours,
   themes).
 - `lib/config/assets.dart` — typed asset path constants.
+- `lib/data/model/api/` — models generated from the pinned backend contract (do not edit by hand).
 
 `lib/main_development.dart` and `lib/main_staging.dart` are stubs that show the eventual flavor wiring;
 `lib/ui/feature_1/` is the example feature. Rename `feature_1` to your real feature (`auth`, `profile`, `search`, ...)
-and keep exactly one view model and one screen per feature.
+and keep exactly one view model and one view per feature.
 
 [case-study]: https://docs.flutter.dev/app-architecture/case-study
 [mvvm]: https://docs.flutter.dev/app-architecture/case-study/ui-layer
@@ -39,12 +40,12 @@ lib/
 │   │   └── model_name.dart
 │   ├── repositories/             # repository CONTRACTS (abstract)
 │   │   └── repository_name.dart
-│   └── use_cases/                # OPTIONAL — add only when logic is shared
+│   └── use_cases/                # OPTIONAL — add only when logic is shared; see https://docs.flutter.dev/app-architecture/guide#optional-domain-layer
 │       └── use_case_class.dart
 │
 ├── data/                         # organised by TYPE (shared across features)
 │   ├── model/
-│   │   └── api_model_class.dart  # DTOs / wire format
+│   │   └── api/                  # generated from backend/openapi.json
 │   ├── repositories/             # implementations of the domain contracts
 │   │   └── repository_class.dart
 │   └── services/
@@ -65,7 +66,7 @@ lib/
 │       ├── view_models/
 │       │   └── feature_1_view_model.dart
 │       └── widgets/
-│           ├── feature_1_screen.dart
+│           ├── feature_1_view.dart
 │           └── other_widget.dart
 │
 ├── routing/
@@ -143,8 +144,8 @@ Placement rules:
 
 - **Presentational widgets:** previews at the bottom of the widget's own file. This keeps "filter previews by selected
   file" useful.
-- **Screens:** a sibling `lib/ui/<feature>/previews/<screen>_preview.dart`. Screens need fake repositories and provider
-  setup, which should not leak into the screen file.
+- **Views:** a sibling `lib/ui/<feature>/previews/<feature>_view_preview.dart`. Views need fake repositories and
+  provider setup, which should not leak into the view file.
 - **Reusable preview helpers:** only in `ui/core/previews/`.
 - **Never preview:** view models, `data/`, `domain/`, `routing/`, `utils/`, or `main_*.dart` entry points.
 
@@ -153,10 +154,10 @@ Conventions:
 ```dart
 @MnemoriumPreview(
   group: 'Feature 1',
-  name: 'Feature 1 screen — populated',
-  size: Size(390, 844), // phone-sized for screens
+  name: 'Feature 1 view — populated',
+  size: Size(390, 844), // phone-sized for views
 )
-Widget feature1ScreenPreview() => Feature1Screen(viewModel: ...);
+Widget feature1ViewPreview() => Feature1View(viewModel: ...);
 ```
 
 - One preview per **visual state** (`loading`, `error`, `empty`, populated), not per constructor argument combination.
@@ -172,11 +173,11 @@ Widget feature1ScreenPreview() => Feature1Screen(viewModel: ...);
 
 1. `lib/ui/<feature>/view_models/<feature>_view_model.dart` — extends `ChangeNotifier`, takes repository contracts via
    constructor, exposes commands.
-2. `lib/ui/<feature>/widgets/<feature>_screen.dart` — receives the view model, handles loading/error/data, navigates via
+2. `lib/ui/<feature>/widgets/<feature>_view.dart` — receives the view model, handles loading/error/data, navigates via
    `Routes`.
 3. `lib/ui/<feature>/widgets/` — feature-local widgets only, each with a `@MnemoriumPreview` per visual state at the
    bottom of its file.
-4. `lib/ui/<feature>/previews/` — screen previews that inject fake repositories with a wrapper from
+4. `lib/ui/<feature>/previews/` — view previews that inject fake repositories with a wrapper from
    `ui/core/previews/preview_wrappers.dart`.
 5. Any new repository starts as a contract in `lib/domain/repositories/<name>_repository.dart`; its implementation goes
    in `lib/data/repositories/` and is registered in `lib/config/dependencies.dart` under **both** environment lists.

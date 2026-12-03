@@ -7,7 +7,7 @@
 //
 // WHAT BELONGS HERE
 //   - `class Feature1ViewModel extends ChangeNotifier`.
-//   - The screen's state as private fields with public getters:
+//   - The view's state as private fields with public getters:
 //       `bool get isLoading`, `List<Item> get items`, `String? get error`.
 //   - User actions exposed as `Command0` / `Command1`:
 //
@@ -25,7 +25,7 @@
 //   - Constructing repositories — receive them through the constructor.
 //
 // RULES
-//   - One view model per view, owned by that view (or its `*_screen_container`)
+//   - One view model per view, owned by that view (or its `*_view_container`)
 //     and disposed there.
 //   - No widget imports at all: the `flutter/foundation.dart` import is enough.
 //   - Must be unit-testable with fake repositories, without pumping widgets.

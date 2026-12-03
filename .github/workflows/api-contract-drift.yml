@@ -11,13 +11,13 @@ on:
       - main
     paths:
       - "backend/**"
-      - "lib/data/generated_api/**"
+      - "lib/data/model/api/**"
       - "pubspec.yaml"
       - "pubspec.lock"
       - "analysis_options.yaml"
       - "openapitools.json"
       - "script/sync_api_contract.sh"
-      - "test/data/generated_api_test.dart"
+      - "test/data/model/api_test.dart"
       - ".github/workflows/api-contract-sync.yml"
       - ".github/workflows/api-contract-drift.yml"
 

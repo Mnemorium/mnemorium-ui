@@ -317,7 +317,7 @@ in
       language = "system";
       pass_filenames = true;
       files = "\\.dart$";
-      excludes = [ "^lib/data/generated_api/" ];
+      excludes = [ "^lib/data/model/api/" ];
       fail_fast = true;
     };
 

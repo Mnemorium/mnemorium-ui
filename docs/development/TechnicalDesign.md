@@ -54,6 +54,6 @@ continuation-line case with the file in hand. `rule/sty-dart-002.yml` reports a 
 `check_sty_dart_002` requires the header itself. Both checks skip a scaffold file that holds only a placeholder comment
 block and no code.
 
-Generated Dart under `lib/data/generated_api/` is exempt from both rules: the OpenAPI generator owns those comments
+Generated Dart under `lib/data/model/api/` is exempt from both rules: the OpenAPI generator owns those comments
 (including the `*.g.dart` files), and rewriting them would make the committed models drift from the generator.
 `script/sync_api_contract.sh` regenerates and formats the directory, and both checks skip it by path.
