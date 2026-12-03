@@ -3,8 +3,9 @@
 The client ships a GitHub release for each merge to `main` whose conventional commits call for one. semantic-release
 derives the version from those commits, bumps `pubspec.yaml`, writes `CHANGELOG.md`, then tags and publishes the
 release. The Linux packages (AppImage, DEB and RPM), the Windows installer and the universal Android APK are built from
-that tag after the release is published and attached to it. F-Droid builds its own signed copy from the same tag through
-a metadata recipe. This page covers the pipeline, the bootstrap, the permissions and the recovery.
+that tag after the release is published and attached to it; the web client is packaged as a multi-arch image and pushed
+to Docker Hub instead. F-Droid builds its own signed copy from the same tag through a metadata recipe. This page covers
+the pipeline, the bootstrap, the permissions and the recovery.
 
 ## Files
 
@@ -14,6 +15,11 @@ a metadata recipe. This page covers the pipeline, the bootstrap, the permissions
 | `.github/workflows/linux.yml`                | Builds the Linux packages for a published release and attaches them.              |
 | `.github/workflows/windows.yml`              | Builds the Windows installer for a published release and attaches it.             |
 | `.github/workflows/android.yml`              | Builds the Android APK for a published release and attaches it.                   |
+| `.github/workflows/web.yml`                  | Builds and pushes the multi-arch web image for a published release.               |
+| `.github/workflows/docker.yml`               | Lints the Dockerfile on pull requests.                                            |
+| `Dockerfile`                                 | Builds the web bundle and serves it from nginx; self-contained.                   |
+| `.dockerignore`                              | Limits the image context to the sources `flutter build web` reads.                |
+| `docker/nginx.conf`                          | Cache policy, SPA fallback and `/healthz` for the web image.                      |
 | `.releaserc.json`                            | The semantic-release plugins and the pubspec bump command.                        |
 | `script/version.sh`                          | `get`, `set` and `check` the pubspec version; the CD and the package jobs use it. |
 | `script/build_appimage.sh`                   | Packages, flattens, verifies and checksums one AppImage.                          |
@@ -39,15 +45,15 @@ a metadata recipe. This page covers the pipeline, the bootstrap, the permissions
 `cd.yml` runs on every push to `main` and on `workflow_dispatch`. Releases are serialised with a `release` concurrency
 group and `cancel-in-progress: false`, so two merges cannot race to bump the version.
 
-`linux.yml`, `windows.yml` and `android.yml` run on `release: published` and on `workflow_dispatch` with a `tag` input.
-`android.yml` also accepts a dispatch without a tag: it then builds the selected ref and keeps the APK as a workflow
-artifact, which is how the rename and the signing are tested before a version is cut. **The release event only fires
-when the release was created by an actor other than `GITHUB_TOKEN`**, so `cd.yml` runs semantic-release on a GitHub App
-token. A release created by hand in the UI also fires it; a release created by another workflow's `GITHUB_TOKEN` does
-not.
+`linux.yml`, `windows.yml`, `android.yml` and `web.yml` run on `release: published` and on `workflow_dispatch` with a
+`tag` input. `web.yml` requires the tag and pushes the image to Docker Hub; it attaches no release asset. `android.yml`
+also accepts a dispatch without a tag: it then builds the selected ref and keeps the APK as a workflow artifact, which
+is how the rename and the signing are tested before a version is cut. **The release event only fires when the release
+was created by an actor other than `GITHUB_TOKEN`**, so `cd.yml` runs semantic-release on a GitHub App token. A release
+created by hand in the UI also fires it; a release created by another workflow's `GITHUB_TOKEN` does not.
 
-Both workflows must exist on `main` before the first release. GitHub loads a `release`-triggered workflow from the
-default branch, not from the tag.
+The release workflows must exist on `main` before the first release. GitHub loads a `release`-triggered workflow from
+the default branch, not from the tag.
 
 ## Versioning
 
@@ -72,7 +78,8 @@ A `feat` merge before the seed tag exists would make semantic-release cut `1.0.0
 `cd.yml` mints an app token, checks out `main` with full history (blobless), installs Node, and runs pinned
 semantic-release packages. The plugins are the backend's set minus Docker: commit analysis and notes on
 `conventionalcommits`, `CHANGELOG.md`, the pubspec bump, a release commit with `[skip ci]`, and the GitHub release. The
-release commit touches only `CHANGELOG.md` and `pubspec.yaml`.
+release commit touches only `CHANGELOG.md` and `pubspec.yaml`. Docker is not part of semantic-release here: `web.yml`
+builds the image from the tag and pushes it after the release is published.
 
 Breaking changes (`feat!:`, `BREAKING CHANGE:`) still bump the major version, so describe them in the commit body.
 
@@ -177,6 +184,42 @@ recorded in the F-Droid recipe, which pins the same NDK.
 signature and uploads `mnemorium-ui-X.Y.Z-apk` as a workflow artifact. Nothing is published, so this is the way to check
 the rename, the icon and the signing on a device.
 
+## The Web job
+
+`web.yml` builds one multi-arch image and pushes it to Docker Hub; unlike the other three artifacts it attaches nothing
+to the release. It runs on `release: published` and on `workflow_dispatch` with a required `tag`.
+
+| Property  | Value                                                         |
+| --------- | ------------------------------------------------------------- |
+| Image     | `wpelletier/mnemorium-ui`                                     |
+| Tags      | `X.Y.Z` and `latest`                                          |
+| Platforms | `linux/amd64`, `linux/arm64`                                  |
+| Runtime   | `nginxinc/nginx-unprivileged:1.29-alpine`, uid 101, port 8080 |
+
+The `Dockerfile` is self-contained: the builder stage clones Flutter `3.50.1`, runs `flutter pub get` and
+`flutter build web --release --no-web-resources-cdn --web-content-hash --base-href /`, with the tag version as
+`--build-name` and the pubspec build number as `--build-number`. The final stage copies `build/web` into nginx, so
+`docker build .` works with only Docker installed and the image builds from the tag anywhere Docker runs.
+`FLUTTER_VERSION` in the Dockerfile is another pin: bump it with `linux.yml`, `android.yml` and `windows.yml`.
+
+`--no-web-resources-cdn` bundles CanvasKit and the fonts, so the app never calls `gstatic.com`; `--web-content-hash`
+names the entrypoint and the files under `assets/` with a content hash. `docker/nginx.conf` therefore sends
+`index.html`, `flutter_bootstrap.js`, `flutter.js`, `flutter_service_worker.js`, `manifest.json`, `version.json` and
+`precache_manifest.json` with `no-cache`, serves `assets/` and `main.dart.<hash>.js` as immutable, and gives the
+unhashed `canvaskit/` files a one-day cache. `/healthz` is the container healthcheck.
+
+The runtime is the unprivileged nginx image: it listens on 8080 as uid 101, so the container needs neither root nor a
+capability, and the Dockerfile passes the hadolint and semgrep checks without suppressions.
+
+`amd64` builds on `ubuntu-24.04` and `arm64` on `ubuntu-24.04-arm`. Each leg pushes a single-platform image by digest;
+the merge job joins the two digests with `docker buildx imagetools create` and applies both tags. The workflow reads the
+repository only (`permissions: contents: read`) and logs in to Docker Hub with the organization secrets
+`DOCKER_HUB_LOGIN` and `DOCKER_HUB_TOKEN`. `docker.yml` is separate: it runs hadolint and semgrep on the `Dockerfile`
+for pull requests that touch it, and never builds or publishes the image.
+
+There is no runtime server configuration yet: the image serves the bundle as built, and the API-client change owns how a
+deployment points at its backend. Until then the image shows the same placeholder application as the desktop builds.
+
 ## F-Droid
 
 F-Droid builds from source on its own buildserver and needs a metadata file in its `fdroiddata` repository; there is no
@@ -248,7 +291,8 @@ bypass list: semantic-release pushes the release commit and tags directly. The a
 or Workflows permissions; the release commit never touches a workflow file.
 
 `linux.yml`, `windows.yml` and `android.yml` use the job's `GITHUB_TOKEN` with `permissions: contents: write` to upload
-assets; they do not use the app.
+assets; they do not use the app. `web.yml` reads the repository only (`permissions: contents: read`) because it attaches
+no asset, and logs in to Docker Hub with the organization secrets `DOCKER_HUB_LOGIN` and `DOCKER_HUB_TOKEN`.
 
 The Android job additionally reads the repository secrets `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`, and
 the variables `ANDROID_KEY_ALIAS` (`mnemorium`) and `ANDROID_CERT_SHA256` (the certificate digest the APK must carry,
@@ -292,6 +336,14 @@ A failed Android run leaves the release without its APK. Re-run it the same way 
 gh workflow run android.yml --repo Mnemorium/mnemorium-ui -f tag=v0.1.0
 sha256sum -c mnemorium-ui-0.1.0.apk.sha256
 ```
+
+A failed web run leaves the release without its image, or with only one architecture merged. Re-run it for the tag:
+
+```sh
+gh workflow run web.yml --repo Mnemorium/mnemorium-ui -f tag=v0.1.0
+```
+
+`docker buildx imagetools inspect wpelletier/mnemorium-ui:0.1.0` lists the platforms in the published manifest.
 
 F-Droid is not part of the release workflow: a failed reproduction or a rejected update is fixed by editing the
 `fdroiddata` metadata, not by re-running the CD. The recipe for a given tag can be regenerated at any time with
@@ -350,3 +402,13 @@ script/build_android.sh --version 0.1.0 --output dist
 shell installs build-tools 36 only, so a local run falls back to the newest `apksigner` with a warning and its APK is
 not reproducible; install 34.0.0 with `sdkmanager` when testing the signature F-Droid will see. The script refuses an
 APK whose certificate does not match `ANDROID_CERT_SHA256`, or the keystore when that variable is unset.
+
+The web image builds anywhere Docker is installed; the builder clones Flutter itself, so no local SDK is needed:
+
+```sh
+docker build -t wpelletier/mnemorium-ui:dev .
+docker run --rm -p 8080:8080 wpelletier/mnemorium-ui:dev
+```
+
+`--build-arg VERSION=0.1.0 --build-arg BUILD_NUMBER=1` names the build, and `http://localhost:8080/healthz` returns
+`ok`.

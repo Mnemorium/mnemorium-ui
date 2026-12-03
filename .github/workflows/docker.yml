@@ -1,0 +1,61 @@
+---
+name: Mnemorium UI Docker
+
+# Checks the Dockerfile before it reaches a release: web.yml only runs for a
+# published release, so a bad instruction or base image would otherwise be found
+# after the fact. hadolint covers the Dockerfile; semgrep covers its registry's
+# Dockerfile rules. The backend runs the same pair.
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'docker/**'
+      - '.github/workflows/docker.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: >-
+    ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  hadolint:
+    name: Dockerfile lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387  # v3.5.0
+        with:
+          dockerfile: Dockerfile
+          failure-threshold: warning
+
+  semgrep:
+    name: Dockerfile scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install Semgrep
+        run: pip install semgrep==1.187.0
+      - name: Scan the Dockerfile
+        run: >-
+          semgrep scan
+          --config p/dockerfile
+          --error
+          --metrics=off
+          --disable-version-check
+          Dockerfile
