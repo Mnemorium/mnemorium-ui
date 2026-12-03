@@ -1,0 +1,145 @@
+---
+name: Mnemorium UI Windows
+
+# Builds the Windows installer for a published release and attaches it to it.
+# cd.yml creates the release with a GitHub App token, because `release:
+# published` does not fire when the release was created with GITHUB_TOKEN. The
+# workflow file must be on the default branch before the first release.
+#
+# The installer is unsigned: Windows SmartScreen warns on first run until a
+# code-signing certificate is configured. The signing work is tracked in the
+# issue linked from docs/development/Release.md.
+
+on:
+  release:
+    types:
+      - published
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build for, for example v0.1.0"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: >-
+    windows-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: true
+
+jobs:
+  installer:
+    name: Windows x64
+    runs-on: windows-2025
+    timeout-minutes: 75
+    steps:
+      - name: Resolve the release tag
+        id: tag
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="${RELEASE_TAG:-${INPUT_TAG:-}}"
+          if ! printf '%s' "${tag}" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+            printf 'error: %s is not a release tag of the form v<major>.<minor>.<patch>\n' "${tag}" >&2
+            exit 1
+          fi
+          printf 'tag=%s\n' "${tag}" >>"${GITHUB_OUTPUT}"
+          printf 'version=%s\n' "${tag#v}" >>"${GITHUB_OUTPUT}"
+
+      # A Windows checkout rewrites the shell scripts to CRLF, and bash then
+      # fails on script/version.sh. Keep LF in the working tree.
+      - name: Keep LF line endings
+        shell: bash
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: refs/tags/${{ steps.tag.outputs.tag }}
+          persist-credentials: false
+
+      # The installer must be built from the tagged commit, and the release may
+      # not have been cut from it if the CD's version bump was skipped.
+      - name: Verify the tag matches pubspec.yaml
+        shell: bash
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: bash script/version.sh check "${TAG}"
+
+      # The Windows Flutter SDK is x64 only, so the action must not look for an
+      # arm64 build when it runs on a different runner.
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2  # v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          architecture: x64
+          cache: true
+
+      # The version must match the pin in devenv.nix and linux.yml; the digest
+      # is for the Windows archive of that same release.
+      - name: Install the packaging tools
+        shell: pwsh
+        env:
+          FASTFORGE_VERSION: "0.7.0"
+          FASTFORGE_SHA256: "2000d784ff09d694ff8d10642cc079ecd425a7113c048d4a189d6da024d2467c"
+        run: |
+          $ErrorActionPreference = "Stop"
+          $ProgressPreference = "SilentlyContinue"
+          $archive = Join-Path $env:RUNNER_TEMP "fastforge.zip"
+          $base = "https://github.com/fastforgedev/fastforge/releases/download/v$env:FASTFORGE_VERSION"
+          $url = "$base/fastforge-$env:FASTFORGE_VERSION-x86_64-pc-windows-msvc.zip"
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          $actual = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $env:FASTFORGE_SHA256) {
+            throw "fastforge SHA-256 mismatch: $actual"
+          }
+          $extract = Join-Path $env:RUNNER_TEMP "fastforge"
+          Expand-Archive -Path $archive -DestinationPath $extract -Force
+          $exe = Get-ChildItem -Path $extract -Recurse -File -Filter "fastforge.exe" | Select-Object -First 1
+          if (-not $exe) {
+            throw "the fastforge archive has no fastforge.exe"
+          }
+          $bin = Join-Path $env:RUNNER_TEMP "bin"
+          New-Item -ItemType Directory -Force -Path $bin | Out-Null
+          Copy-Item -Path $exe.FullName -Destination (Join-Path $bin "fastforge.exe")
+          Add-Content -Path $env:GITHUB_PATH -Value $bin
+
+      - name: Build the installer
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          & ./script/build_windows.ps1 -Version $env:VERSION -Arch x64
+
+      - name: Attach the installer to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "${TAG}" >/dev/null 2>&1; then
+            printf 'error: no release for %s; publish it before building\n' "${TAG}" >&2
+            exit 1
+          fi
+          gh release upload "${TAG}" \
+            dist/*.exe dist/*.sha256 --clobber
+
+      - name: Report the failure and the recovery
+        if: failure()
+        shell: bash
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          tag="${TAG:-<tag>}"
+          {
+            printf '## Windows artifact publication failed\n\n'
+            printf 'The release is unaffected; its Windows installer was not attached. Re-run\n'
+            printf 'the workflow for the tag once the cause is fixed:\n\n'
+            printf '```\ngh workflow run windows.yml --repo %s -f tag=%s\n```\n' \
+              "${GITHUB_REPOSITORY}" "${tag}"
+          } >>"${GITHUB_STEP_SUMMARY}"

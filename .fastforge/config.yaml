@@ -1,7 +1,9 @@
 ---
-# Project metadata for the Linux packages. The AppImage names its desktop
-# entry, icon and metainfo after `app_id`, which must match APPLICATION_ID in
-# linux/CMakeLists.txt so the shell groups the window under the right entry.
+# Project metadata for the Linux and Windows packages. The AppImage names its
+# desktop entry, icon and metainfo after `app_id`, which must match
+# APPLICATION_ID in linux/CMakeLists.txt so the shell groups the window under
+# the right entry. The Windows installer uses `app_id` as its Inno Setup AppId
+# and the icon under .fastforge/packaging/windows/exe/files/.
 project:
   display_name: Mnemorium
   description: Mnemorium media server client
