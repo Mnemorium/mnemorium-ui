@@ -1,19 +1,17 @@
 ---
 name: Mnemorium UI Docker
 
-# Checks the Dockerfile before it reaches a release: web.yml only runs for a
-# published release, so a bad instruction or base image would otherwise be found
-# after the fact. hadolint covers the Dockerfile; semgrep covers its registry's
-# Dockerfile rules. The backend runs the same pair.
+# Checks the runtime-only web image before it reaches a release: web.yml only
+# runs for a published release, so a bad instruction or base image would
+# otherwise be found after the fact. hadolint covers the Dockerfile; semgrep
+# covers its registry's Dockerfile rules. The backend runs the same pair.
 
 on:
   pull_request:
     branches:
       - main
     paths:
-      - 'Dockerfile'
-      - '.dockerignore'
-      - 'docker/**'
+      - '.fastforge/publishers/docker/**'
       - '.github/workflows/docker.yml'
 
 permissions:
@@ -35,7 +33,7 @@ jobs:
           persist-credentials: false
       - uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387  # v3.5.0
         with:
-          dockerfile: Dockerfile
+          dockerfile: .fastforge/publishers/docker/Dockerfile
           failure-threshold: warning
 
   semgrep:
@@ -58,4 +56,4 @@ jobs:
           --error
           --metrics=off
           --disable-version-check
-          Dockerfile
+          .fastforge/publishers/docker/Dockerfile

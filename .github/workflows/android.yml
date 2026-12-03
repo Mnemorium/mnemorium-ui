@@ -7,11 +7,13 @@ name: Mnemorium UI Android
 # published` does not fire when the release was created with GITHUB_TOKEN. The
 # workflow file must be on the default branch before the first release.
 #
-# The APK is signed with the long-lived release key from the Android secrets.
-# script/build_android.sh checks the certificate against ANDROID_CERT_SHA256, so
-# a missing or wrong secret fails the build instead of publishing a
-# debug-signed APK. The re-signing step uses build-tools 34.0.0 because F-Droid's
-# verification tooling cannot read signature blocks written by 35+.
+# The build itself lives in .fastforge/workflows/android.yml; this wrapper only
+# supplies what the local workflow engine cannot: the tag, the Android
+# toolchain, the release keystore and the secrets.
+#
+# Gradle signs the APK with the long-lived release key from the Android
+# secrets. Without android/key.properties it falls back to the debug key, which
+# `flutter run --release` needs locally but which must never reach a release.
 
 on:
   release:
@@ -39,6 +41,8 @@ jobs:
     name: Android APK
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Resolve the release tag
         id: tag
@@ -75,13 +79,14 @@ jobs:
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
           set -euo pipefail
+          full="$(script/version.sh get)"
           if [[ -n ${TAG} ]]; then
             version="${TAG#v}"
           else
-            version="$(script/version.sh get)"
-            version="${version%%+*}"
+            version="${full%%+*}"
           fi
           printf 'version=%s\n' "${version}" >>"${GITHUB_OUTPUT}"
+          printf 'full=%s\n' "${full}" >>"${GITHUB_OUTPUT}"
 
       - name: Set up Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
@@ -89,13 +94,11 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      # Build-tools 34.0.0 is the signing tool F-Droid can verify; 36.0.0 builds
-      # against the current platform. Both live side by side in the SDK.
       - name: Set up the Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd  # v4.0.4
         with:
           packages: >-
-            platform-tools platforms;android-36 build-tools;34.0.0 build-tools;36.0.0
+            platform-tools platforms;android-36 build-tools;36.0.0
 
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2  # v2
         with:
@@ -109,8 +112,7 @@ jobs:
           cache-provider: basic
 
       # The keystore and its passwords come from the repository secrets; the
-      # alias and the expected certificate digest are variables, because both
-      # are public. key.properties is gitignored.
+      # alias is a variable, because it is public. key.properties is gitignored.
       - name: Install the release keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -129,34 +131,41 @@ jobs:
           } >android/key.properties
           chmod 600 android/key.properties
 
-      - name: Build the APK
+      - name: Install the packaging tools
         env:
-          VERSION: ${{ steps.version.outputs.version }}
-          ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
-        run: script/build_android.sh --version "${VERSION}"
+          FASTFORGE_VERSION: "0.7.0"
+          FASTFORGE_SHA256: "d31c03682c8416a7a354b74e48a5280231ceb221ce478825b55d70535c4c233b"
+        run: |
+          set -euo pipefail
+          bin="${RUNNER_TEMP}/bin"
+          mkdir -p "${bin}"
+          archive="${RUNNER_TEMP}/fastforge.tar.gz"
+          curl -fsSL -o "${archive}" \
+            "https://github.com/fastforgedev/fastforge/releases/download/v${FASTFORGE_VERSION}/fastforge-${FASTFORGE_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          printf '%s  %s\n' "${FASTFORGE_SHA256}" "${archive}" | sha256sum -c -
+          tar -xzf "${archive}" -C "${bin}" --strip-components=1
+          printf '%s\n' "${bin}" >>"${GITHUB_PATH}"
+
+      - name: Build and publish
+        env:
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          fastforge workflow run --no-version-check \
+            --file .fastforge/workflows/android.yml \
+            --event "${EVENT}" \
+            --input tag="${TAG}"
 
       - name: Upload the APK as a workflow artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
         with:
           name: mnemorium-ui-${{ steps.version.outputs.version }}-apk
           path: |
-            dist/*.apk
-            dist/*.apk.sha256
+            dist/${{ steps.version.outputs.full }}/*.apk
+            dist/${{ steps.version.outputs.full }}/*.apk.sha256
           retention-days: 14
           if-no-files-found: error
-
-      - name: Attach the APK to the release
-        if: steps.tag.outputs.tag != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.tag.outputs.tag }}
-        run: |
-          set -euo pipefail
-          if ! gh release view "${TAG}" >/dev/null 2>&1; then
-            printf 'error: no release for %s; publish it before building\n' "${TAG}" >&2
-            exit 1
-          fi
-          gh release upload "${TAG}" dist/*.apk dist/*.apk.sha256 --clobber
 
       - name: Report the failure and the recovery
         if: failure()

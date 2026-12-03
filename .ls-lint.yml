@@ -30,6 +30,7 @@ ignore:
   - .opencode
   - build
   - coverage
+  - dist
 
   # Platform-generated trees
   - android
@@ -37,8 +38,11 @@ ignore:
   - web
   - windows
 
-  # Store metadata follows the store-mandated layout (fastlane, locale names).
-  - fastlane
+  # fastforge packaging trees use rendered file names (${APP_ID}, licenses).
+  - .fastforge
+
+  # Workflow-engine scratch space
+  - .minact
 
   # Specs use their own naming conventions
   - openspec

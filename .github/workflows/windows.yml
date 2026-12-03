@@ -6,6 +6,10 @@ name: Mnemorium UI Windows
 # published` does not fire when the release was created with GITHUB_TOKEN. The
 # workflow file must be on the default branch before the first release.
 #
+# The build itself lives in .fastforge/workflows/windows.yml; this wrapper only
+# supplies what the local workflow engine cannot: the tag, the Windows
+# toolchain and the secrets.
+#
 # The installer is unsigned: Windows SmartScreen warns on first run until a
 # code-signing certificate is configured. The signing work is tracked in the
 # issue linked from docs/development/Release.md.
@@ -34,6 +38,8 @@ jobs:
     name: Windows x64
     runs-on: windows-2025
     timeout-minutes: 75
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Resolve the release tag
         id: tag
@@ -108,26 +114,17 @@ jobs:
           Copy-Item -Path $exe.FullName -Destination (Join-Path $bin "fastforge.exe")
           Add-Content -Path $env:GITHUB_PATH -Value $bin
 
-      - name: Build the installer
-        shell: pwsh
-        env:
-          VERSION: ${{ steps.tag.outputs.version }}
-        run: |
-          & ./script/build_windows.ps1 -Version $env:VERSION -Arch x64
-
-      - name: Attach the installer to the release
+      - name: Build and publish
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
           set -euo pipefail
-          if ! gh release view "${TAG}" >/dev/null 2>&1; then
-            printf 'error: no release for %s; publish it before building\n' "${TAG}" >&2
-            exit 1
-          fi
-          gh release upload "${TAG}" \
-            dist/*.exe dist/*.sha256 --clobber
+          fastforge workflow run --no-version-check \
+            --file .fastforge/workflows/windows.yml \
+            --event "${EVENT}" \
+            --input tag="${TAG}"
 
       - name: Report the failure and the recovery
         if: failure()

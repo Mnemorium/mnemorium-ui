@@ -1,0 +1,47 @@
+---
+name: Android APK
+
+# Invoked by .github/workflows/android.yml with --file, --event and --input.
+# Gradle signs the APK from android/key.properties, which the wrapper writes
+# from the repository secrets.
+
+on:
+  release:
+    types:
+      - published
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to attach to; empty to build only"
+        default: ""
+
+jobs:
+  apk:
+    name: Android APK
+    steps:
+      - name: Package the APK
+        run: |
+          fastforge package \
+            --platform android \
+            --targets apk \
+            --artifact-name 'mnemorium-ui-{{build_name}}-{{platform}}.{{ext}}' \
+            --no-version-check
+
+      - name: Analyse the APK
+        run: |
+          fastforge analyze "dist/$(script/version.sh get)" \
+            --output "${RUNNER_TEMP:-/tmp}/analysis.json" \
+            --no-version-check
+
+      - name: Write the checksums
+        run: script/checksums.sh "dist/$(script/version.sh get)"
+
+      - name: Attach the APK to the release
+        if: ${{ inputs.tag != '' }}
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          version="$(script/version.sh get)"
+          gh release view "${TAG}" >/dev/null
+          gh release upload "${TAG}" "dist/${version}"/*.apk "dist/${version}"/*.sha256 --clobber

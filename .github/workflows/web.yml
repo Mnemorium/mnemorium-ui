@@ -1,17 +1,16 @@
 ---
 name: Mnemorium UI Web
 
-# Builds the web client as a multi-arch container image for a published release
-# and pushes it to Docker Hub. The image is the only web artifact: nothing is
-# attached to the release. cd.yml creates the release with a GitHub App token,
-# because `release: published` does not fire when the release was created with
-# GITHUB_TOKEN. The workflow file must be on the default branch before the first
-# release.
+# Builds the web bundle and the multi-arch container image for a published
+# release, attaches the bundle to the release and pushes the image to Docker
+# Hub. cd.yml creates the release with a GitHub App token, because `release:
+# published` does not fire when the release was created with GITHUB_TOKEN. The
+# workflow file must be on the default branch before the first release.
 #
-# The Dockerfile is self-contained: it clones the pinned Flutter SDK and compiles
-# the bundle, so the runner only needs Docker. amd64 and arm64 build on native
-# runners and push by digest; the merge job joins the two digests into one
-# manifest tagged with the release version and `latest`.
+# The build itself lives in .fastforge/workflows/web.yml; this wrapper supplies
+# the tag, Flutter, fastforge, QEMU, buildx and the Docker Hub credentials. One
+# fastforge publish call builds both platforms with buildx and pushes the
+# manifest, so there is no separate merge job.
 
 on:
   release:
@@ -25,7 +24,7 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: >-
@@ -36,14 +35,12 @@ env:
   IMAGE: wpelletier/mnemorium-ui
 
 jobs:
-  prepare:
-    name: Resolve the release
+  web:
+    name: Web
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs:
-      tag: ${{ steps.tag.outputs.tag }}
-      version: ${{ steps.tag.outputs.version }}
-      build: ${{ steps.build.outputs.number }}
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Resolve the release tag
         id: tag
@@ -65,137 +62,74 @@ jobs:
           ref: refs/tags/${{ steps.tag.outputs.tag }}
           persist-credentials: false
 
-      # The image must be built from the tagged commit, and the release may not
-      # have been cut from it if the CD's version bump was skipped.
+      # The bundle and the image must be built from the tagged commit, and the
+      # release may not have been cut from it if the CD's version bump was
+      # skipped.
       - name: Verify the tag matches pubspec.yaml
         env:
           TAG: ${{ steps.tag.outputs.tag }}
         run: script/version.sh check "${TAG}"
 
-      - name: Resolve the build number
-        id: build
+      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130  # v3.7.0
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4
+        with:
+          username: ${{ secrets.DOCKER_HUB_LOGIN }}
+          password: ${{ secrets.DOCKER_HUB_TOKEN }}
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2  # v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+
+      # The version must match the pin in devenv.nix and linux.yml; the digest
+      # is for the Linux x86_64 archive of that same release.
+      - name: Install the packaging tools
+        env:
+          FASTFORGE_VERSION: "0.7.0"
+          FASTFORGE_SHA256: "d31c03682c8416a7a354b74e48a5280231ceb221ce478825b55d70535c4c233b"
+        run: |
+          set -euo pipefail
+          bin="${RUNNER_TEMP}/bin"
+          mkdir -p "${bin}"
+          archive="${RUNNER_TEMP}/fastforge.tar.gz"
+          curl -fsSL -o "${archive}" \
+            "https://github.com/fastforgedev/fastforge/releases/download/v${FASTFORGE_VERSION}/fastforge-${FASTFORGE_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          printf '%s  %s\n' "${FASTFORGE_SHA256}" "${archive}" | sha256sum -c -
+          tar -xzf "${archive}" -C "${bin}" --strip-components=1
+          printf '%s\n' "${bin}" >>"${GITHUB_PATH}"
+
+      - name: Build and publish
+        env:
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          fastforge workflow run --no-version-check \
+            --file .fastforge/workflows/web.yml \
+            --event "${EVENT}" \
+            --input tag="${TAG}"
+
+      - name: Verify the manifest
         run: |
           set -euo pipefail
           full="$(script/version.sh get)"
-          build="${full##*+}"
-          if ! printf '%s' "${build}" | grep -Eq '^[0-9]+$'; then
-            printf 'error: %s has no numeric build number\n' "${full}" >&2
-            exit 1
-          fi
-          printf 'number=%s\n' "${build}" >>"${GITHUB_OUTPUT}"
-
-  build:
-    name: Web ${{ matrix.arch }}
-    needs: prepare
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: amd64
-            platform: linux/amd64
-            os: ubuntu-24.04
-          - arch: arm64
-            platform: linux/arm64
-            os: ubuntu-24.04-arm
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          ref: refs/tags/${{ needs.prepare.outputs.tag }}
-          persist-credentials: false
-
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4
-
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4
-        with:
-          username: ${{ secrets.DOCKER_HUB_LOGIN }}
-          password: ${{ secrets.DOCKER_HUB_TOKEN }}
-
-      - name: Build and push the ${{ matrix.arch }} image
-        id: image
-        env:
-          PLATFORM: ${{ matrix.platform }}
-          VERSION: ${{ needs.prepare.outputs.version }}
-          BUILD_NUMBER: ${{ needs.prepare.outputs.build }}
-          ARCH: ${{ matrix.arch }}
-        run: |
-          set -euo pipefail
-          docker buildx build \
-            --platform "${PLATFORM}" \
-            --build-arg VERSION="${VERSION}" \
-            --build-arg BUILD_NUMBER="${BUILD_NUMBER}" \
-            --provenance=false \
-            --cache-from type=gha,scope=web-"${ARCH}" \
-            --cache-to type=gha,mode=max,scope=web-"${ARCH}" \
-            --output "type=image,name=${IMAGE},push-by-digest=true,name-canonical=true,push=true" \
-            --metadata-file "${RUNNER_TEMP}/metadata.json" \
-            .
-          digest="$(jq -r '."containerimage.digest"' "${RUNNER_TEMP}/metadata.json")"
-          if [[ -z ${digest} || ${digest} == null ]]; then
-            printf 'error: the build produced no image digest\n' >&2
-            exit 1
-          fi
-          printf '%s\n' "${digest}" >"${RUNNER_TEMP}/digest-${ARCH}.txt"
-          printf 'digest=%s\n' "${digest}" >>"${GITHUB_OUTPUT}"
-
-      - name: Upload the ${{ matrix.arch }} digest
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
-        with:
-          name: web-digest-${{ matrix.arch }}
-          path: ${{ runner.temp }}/digest-${{ matrix.arch }}.txt
-          retention-days: 1
-          if-no-files-found: error
-
-  merge:
-    name: Merge the manifest
-    needs: [prepare, build]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
-        with:
-          pattern: web-digest-*
-          path: ${{ runner.temp }}/digests
-          merge-multiple: true
-
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4
-
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4
-        with:
-          username: ${{ secrets.DOCKER_HUB_LOGIN }}
-          password: ${{ secrets.DOCKER_HUB_TOKEN }}
-
-      - name: Create the multi-arch manifest
-        env:
-          VERSION: ${{ needs.prepare.outputs.version }}
-        run: |
-          set -euo pipefail
-          amd64="$(cat "${RUNNER_TEMP}/digests/digest-amd64.txt")"
-          arm64="$(cat "${RUNNER_TEMP}/digests/digest-arm64.txt")"
-          docker buildx imagetools create \
-            --tag "${IMAGE}:${VERSION}" \
-            --tag "${IMAGE}:latest" \
-            "${IMAGE}@${amd64}" \
-            "${IMAGE}@${arm64}"
-
-      - name: Verify the manifest
-        env:
-          VERSION: ${{ needs.prepare.outputs.version }}
-        run: |
-          set -euo pipefail
+          version="${full%%+*}"
           version_digest="$(
-            docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "${IMAGE}:${VERSION}"
+            docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "${IMAGE}:${version}"
           )"
           latest_digest="$(
             docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "${IMAGE}:latest"
           )"
           if [[ ${version_digest} != "${latest_digest}" ]]; then
-            printf 'error: %s and latest point at different manifests\n' "${VERSION}" >&2
+            printf 'error: %s and latest point at different manifests\n' "${version}" >&2
             exit 1
           fi
           platforms="$(
-            docker buildx imagetools inspect --raw "${IMAGE}:${VERSION}" |
+            docker buildx imagetools inspect --raw "${IMAGE}:${version}" |
               jq -r '[.manifests[].platform.architecture] | sort | join(",")'
           )"
           if [[ ${platforms} != "amd64,arm64" ]]; then
@@ -203,26 +137,17 @@ jobs:
             exit 1
           fi
 
-  report:
-    name: Report the failure
-    if: failure()
-    needs: [prepare, build, merge]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - name: Write the summary
+      - name: Report the failure and the recovery
+        if: failure()
         env:
-          TAG: ${{ github.event.release.tag_name || inputs.tag || needs.prepare.outputs.tag }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
         run: |
           tag="${TAG:-<tag>}"
-          cat >>"${GITHUB_STEP_SUMMARY}" <<EOF
-          ## Web image publication failed
-
-          The release is unaffected; its web image was not pushed, or the
-          multi-arch manifest is incomplete. Re-run the workflow for the tag
-          once the cause is fixed:
-
-          \`\`\`
-          gh workflow run web.yml --repo ${GITHUB_REPOSITORY} -f tag=${tag}
-          \`\`\`
-          EOF
+          {
+            printf '## Web artifact publication failed\n\n'
+            printf 'The release is unaffected; its web bundle was not attached, or the image\n'
+            printf 'was not pushed, or the multi-arch manifest is incomplete. Re-run the\n'
+            printf 'workflow for the tag once the cause is fixed:\n\n'
+            printf '```\ngh workflow run web.yml --repo %s -f tag=%s\n```\n' \
+              "${GITHUB_REPOSITORY}" "${tag}"
+          } >>"${GITHUB_STEP_SUMMARY}"

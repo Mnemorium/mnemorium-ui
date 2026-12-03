@@ -1,0 +1,77 @@
+---
+name: Windows installer
+
+# Invoked by .github/workflows/windows.yml with --file, --event and --input.
+# The Visual C++ runtime and the license are staged into the packaging overlay
+# for the length of the build and never committed.
+
+on:
+  release:
+    types:
+      - published
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to attach to; empty to build only"
+        default: ""
+
+jobs:
+  installer:
+    name: Windows installer
+    steps:
+      # vswhere reads the installed Visual Studio; the DLLs are staged into the
+      # overlay for the length of the build. setup.iss reads
+      # LicenseFile=${PACKAGING_DIRECTORY}\LICENSE, so the notice is staged
+      # beside them and removed with them.
+      - name: Stage the Visual C++ runtime and the license
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products * `
+            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
+            -property installationPath
+          $crt = Get-ChildItem (Join-Path $vs "VC\Redist\MSVC") -Directory |
+            Sort-Object { [version]$_.Name } -Descending |
+            ForEach-Object { Get-ChildItem (Join-Path $_.FullName "x64") -Directory -Filter "Microsoft.VC*.CRT" } |
+            Select-Object -First 1
+          if (-not $crt) {
+            throw "the Visual C++ runtime was not found under $vs"
+          }
+          New-Item -ItemType Directory -Force ".fastforge\packaging\windows\shared\files" | Out-Null
+          New-Item -ItemType Directory -Force ".fastforge\packaging\windows\exe\files" | Out-Null
+          Get-ChildItem $crt.FullName -File -Filter "*.dll" |
+            Copy-Item -Destination ".fastforge\packaging\windows\shared\files" -Force
+          Copy-Item "LICENSE" ".fastforge\packaging\windows\exe\files\LICENSE" -Force
+
+      - name: Package the installer
+        shell: bash
+        run: |
+          fastforge package \
+            --platform windows \
+            --targets exe \
+            --artifact-name 'mnemorium-ui-{{build_name}}-{{platform}}{{#is_installer}}-setup{{/is_installer}}.{{ext}}' \
+            --no-version-check
+
+      - name: Remove the staged files
+        if: always()
+        shell: pwsh
+        run: |
+          Get-ChildItem ".fastforge\packaging\windows\shared\files" -File -Filter "*.dll" `
+            -ErrorAction SilentlyContinue | Remove-Item -Force
+          Remove-Item ".fastforge\packaging\windows\exe\files\LICENSE" -Force -ErrorAction SilentlyContinue
+
+      - name: Write the checksums
+        shell: bash
+        run: script/checksums.sh "dist/$(script/version.sh get)"
+
+      - name: Attach the installer to the release
+        if: ${{ inputs.tag != '' }}
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          version="$(script/version.sh get)"
+          gh release view "${TAG}" >/dev/null
+          gh release upload "${TAG}" "dist/${version}"/*.exe "dist/${version}"/*.sha256 --clobber

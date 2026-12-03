@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>${APP_ID}</id>
+  <name>${APP_DISPLAY_NAME}</name>
+  <summary>${APP_DESCRIPTION}</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>${APP_LICENSE}</project_license>
+  <description>
+    <p>${APP_DESCRIPTION}</p>
+  </description>
+  <launchable type="desktop-id">${APP_ID}.desktop</launchable>
+  <url type="homepage">${APP_HOMEPAGE}</url>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Player</category>
+  </categories>
+  <keywords>
+    <keyword>Mnemorium</keyword>
+    <keyword>media</keyword>
+    <keyword>server</keyword>
+    <keyword>streaming</keyword>
+  </keywords>
+</component>

@@ -1,0 +1,9 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: ${APP_DISPLAY_NAME}
+Source: ${APP_HOMEPAGE}
+
+Files: *
+Copyright: ${APP_MAINTAINER}
+License: ${APP_LICENSE}
+ The full license text is installed at
+ /usr/share/licenses/${APP_BINARY_NAME}/LICENSE.

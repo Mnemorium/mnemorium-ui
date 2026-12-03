@@ -7,13 +7,13 @@
     [
       "@semantic-release/exec",
       {
-        "prepareCmd": "script/version.sh set ${nextRelease.version} && script/release_notes.sh ${nextRelease.version}"
+        "prepareCmd": "script/version.sh set ${nextRelease.version}"
       }
     ],
     [
       "@semantic-release/git",
       {
-        "assets": ["CHANGELOG.md", "pubspec.yaml", "fastlane/metadata/android/en-US/changelogs/*.txt"]
+        "assets": ["CHANGELOG.md", "pubspec.yaml"]
       }
     ],
     [

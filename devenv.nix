@@ -442,23 +442,18 @@ in
 
   # Build
 
+  tasks."build:linux" = {
+    exec = "fastforge workflow run --no-version-check --file .fastforge/workflows/linux.yml --input arch=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/') --input targets=$(command -v dpkg-shlibdeps >/dev/null && echo appimage,deb,rpm || echo appimage,rpm)";
+    description = "Package the Linux formats the host can build";
+  };
+
+  tasks."build:android" = {
+    exec = "fastforge workflow run --no-version-check --file .fastforge/workflows/android.yml";
+    description = "Package the release APK";
+  };
+
   tasks."build:web" = {
-    exec = "flutter build web --release";
-    description = "Build the Flutter web bundle";
-  };
-
-  tasks."build:appimage" = {
-    exec = "script/build_appimage.sh";
-    description = "Build the Linux AppImage for the host architecture";
-  };
-
-  tasks."build:deb" = {
-    exec = "script/build_deb.sh";
-    description = "Build the Debian package for the host architecture";
-  };
-
-  tasks."build:rpm" = {
-    exec = "script/build_rpm.sh";
-    description = "Build the RPM package for the host architecture";
+    exec = "fastforge workflow run --no-version-check --file .fastforge/workflows/web.yml";
+    description = "Package the web bundle";
   };
 }

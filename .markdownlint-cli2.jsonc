@@ -19,6 +19,7 @@
     ".dart_tool/",
     ".android/",
     ".agents/",
+    ".minact/",
     ".opencode/",
     "android/",
     "build/",

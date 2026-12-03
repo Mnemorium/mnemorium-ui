@@ -10,8 +10,8 @@ plugins {
 // The release keystore is described by android/key.properties, which is
 // gitignored and written from the CI secrets (or by hand for a local release
 // build). Without it the release build falls back to the debug key so
-// `flutter run --release` still works; script/build_android.sh refuses to
-// publish an APK that is not signed with the release certificate.
+// `flutter run --release` still works; the release workflow installs the
+// keystore before it packages, so a pushed APK carries the release key.
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 val hasReleaseKeystore = keystorePropertiesFile.exists()

@@ -1,1 +1,0 @@
-Client for your self-hosted Mnemorium media server.

@@ -10,6 +10,7 @@ ignore: |
   .devenv/
   .dart_tool/
   .android/
+  .minact/
   .opencode/
   .pre-commit-config.yaml
   android/

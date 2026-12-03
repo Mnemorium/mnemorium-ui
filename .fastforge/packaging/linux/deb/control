@@ -1,0 +1,10 @@
+Package: ${PACKAGE_NAME}
+Version: ${PACKAGE_VERSION}
+Architecture: ${PACKAGE_ARCH}
+Maintainer: ${APP_MAINTAINER}
+Section: video
+Priority: optional
+Homepage: ${APP_HOMEPAGE}
+Depends: ${shlibs:Depends}
+Description: ${APP_DISPLAY_NAME}
+ ${APP_DESCRIPTION}

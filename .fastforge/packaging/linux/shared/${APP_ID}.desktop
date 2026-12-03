@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=${APP_DISPLAY_NAME}
+GenericName=Media Server Client
+Comment=${APP_DESCRIPTION}
+Exec=${APP_BINARY_NAME} %U
+Icon=${APP_ID}
+Terminal=false
+Categories=AudioVideo;Player;
+Keywords=Mnemorium;media;server;streaming;
+StartupNotify=true
+StartupWMClass=${APP_ID}

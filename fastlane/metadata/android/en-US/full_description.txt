@@ -1,5 +1,0 @@
-Mnemorium is a self-hosted media server for your home. This app is its client: point it at the server you run and use your library from a phone or tablet.
-
-The client is in active development. The architecture, the design system and the release pipeline are in place; browsing and playback arrive with the features that use them.
-
-Mnemorium is free software under the MIT license, with no accounts beyond your own server, no analytics, no ads and no tracking.

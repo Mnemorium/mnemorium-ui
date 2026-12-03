@@ -1,0 +1,56 @@
+---
+name: Web client
+
+# Invoked by .github/workflows/web.yml with --file, --event and --input. The
+# bundle is a release asset and the source of the multi-arch nginx image.
+
+on:
+  release:
+    types:
+      - published
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to attach to; empty to build only"
+        default: ""
+
+jobs:
+  web:
+    name: Web client
+    steps:
+      # The hook runs after `flutter build web` and before the zip is written, so
+      # the notice travels inside the bundle and reaches the image from there.
+      - name: Package the web bundle
+        run: |
+          fastforge package \
+            --platform web \
+            --targets zip \
+            --artifact-name 'mnemorium-ui-{{build_name}}-{{platform}}.{{ext}}' \
+            --hook-pre 'cp LICENSE build/web/' \
+            --flutter-build-args 'no-web-resources-cdn,web-content-hash,base-href=/' \
+            --no-version-check
+
+      - name: Write the checksums
+        run: script/checksums.sh "dist/$(script/version.sh get)"
+
+      - name: Publish the image
+        if: ${{ inputs.tag != '' }}
+        run: |
+          set -euo pipefail
+          version="$(script/version.sh get)"
+          fastforge publish \
+            --path "dist/${version}"/*-web.zip \
+            --targets custom \
+            --publish-arg command=.fastforge/publishers/docker/publish.sh \
+            --app-version "${version}" \
+            --no-version-check
+
+      - name: Attach the web bundle to the release
+        if: ${{ inputs.tag != '' }}
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          version="$(script/version.sh get)"
+          gh release view "${TAG}" >/dev/null
+          gh release upload "${TAG}" "dist/${version}"/*-web.zip "dist/${version}"/*.sha256 --clobber
