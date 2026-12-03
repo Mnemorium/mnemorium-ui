@@ -53,7 +53,7 @@ The Mnemorium UI directory structure enforces a strict separation of concerns ac
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `lib/domain/`             | Pure Dart business entities, repository interfaces, and use-cases. Completely independent of Flutter or network frameworks.           | Unit tests (`test/domain/`) targeting 90%+ branch coverage.                               |
 | `lib/data/generated_api/` | Strongly-typed DTOs generated from the pinned `backend/openapi.json`; models only, no HTTP client.                                    | Round-trip smoke test (`test/data/generated_api_test.dart`) and the contract drift check. |
-| `lib/data/services/`      | Low-level REST API clients — including the hand-written HAL-aware client — and `media_cache_manager` adapters for media handling.     | Integration tests with HTTP mock adapters (`test/data/services/`).                        |
+| `lib/data/services/`      | Low-level REST API clients — including the hand-written HAL-aware client — and `media_cache_manager` adapters for media handling.     | Unit tests with HTTP adapters and integration tests against the pinned backend container. |
 | `lib/data/repositories/`  | Concrete repository implementations bridging services to domain interfaces, mapping raw DTOs to domain models wrapped in `Result<T>`. | Repository contract verification tests (`test/data/repositories/`).                       |
 | `lib/ui/<feature>/`       | Feature-based ViewModels (`view_models/`) managing UI state via `Command` abstractions, and views (`widgets/`).                       | ViewModel unit tests (`test/ui/`) and widget interaction tests.                           |
 | `testing/fakes/`          | In-memory fake repository implementations and fixtures used across unit and integration test suites.                                  | Verified against domain repository contracts.                                             |
@@ -137,13 +137,36 @@ class UserRepositoryImpl implements UserRepository {
 }
 ```
 
-### JSON Fixtures (deferred)
+### Backend Container for Integration Tests
 
-Schema-derived golden JSON fixtures for service tests are deferred. `openapi-mock-generator-cli` is an unmaintained
-third-party package, and no service test consumes a fixture yet; generating one per operation now would add files nobody
-exercises. Today the generated models are proven by `test/data/generated_api_test.dart`, which round-trips one
-representative HAL payload through the library. Fixtures return with the first integration test that needs a canned
-response — reviewed and versioned like any other test double, not generated blindly.
+Service integration tests run against the real backend, not a mock server or a set of golden JSON responses. The
+container is the released image the contract already points at: `wpelletier/mnemorium:<version>`, where `<version>` is
+the `version` field of `backend/contract.json` (today `0.40.7`, tag `v0.40.7`). One pin therefore drives both the
+generated models and the API the tests exercise, so a suite cannot pass against a contract the client no longer targets.
+
+- **Harness**: the lifecycle is owned by [Testcontainers for Dart](https://pub.dev/packages/testcontainers_dart)
+  (`testcontainers_dart`, a dev dependency) instead of a shell wrapper around `docker run`. A shared `ContainerConfig`
+  names the image and publishes container port `4080`; `Testcontainers.run` pulls the tag only when the daemon lacks it,
+  and each test or suite registers `addTearDown(container.terminate)` immediately after startup.
+- **Ready**: `Wait.forHttp(port: 4080, path: '/health', statusCode: 200)` gates the suite on the health endpoint rather
+  than an open socket.
+- **Address**: the suite builds the base URL from `container.host` and `await container.mappedPort(4080)`, so no test
+  hard-codes a host or a host port. `MNEMORIUM_BASE_URL` overrides the generated URL when a developer points the suite
+  at an already-running instance.
+- **Data**: the published image is unseeded. The suite reads `container.logs()` for the one-time setup token printed on
+  first start, exchanges it for a Root Admin credential at `POST /api/v1/setup`, then creates the media and library rows
+  it needs through the API. A test that needs a seeded profile builds the backend checkout with the `test-seed` feature
+  instead; that image stays local and never replaces the released tag named by the pin.
+- **Cleanup**: `terminate()` removes the container and its anonymous volumes, and Ryuk removes anything a crashed run
+  left behind. The Docker daemon must be reachable through the Docker Engine API (`DOCKER_HOST` or the local socket);
+  the Docker CLI is not required.
+- **Version skew**: an image tag that does not match `backend/contract.json` fails the run before the first test. The
+  contract sync pull request therefore moves the container tag and the generated models together.
+- **No canned fixtures**: response bodies are recorded from a live call, and assertions target the typed models and HAL
+  links rather than a checked-in copy of the bytes.
+
+The generated models stay proven independently by `test/data/generated_api_test.dart`, which round-trips a
+representative HAL payload through the library without needing a container.
 
 ### Local Media Caching Strategy
 
@@ -351,9 +374,12 @@ seamlessly with backend contracts.
 
 - **DTO Deserialization Integrity**: `test/data/generated_api_test.dart` round-trips a representative HAL payload
   through the generated models, proving the library compiles, the `_links` key mapping holds and a null field is
-  omitted. Golden fixtures from `test/fixtures/` are deferred until a service test needs one (see §2).
-- **HTTP Mock Service Adapter**: Execute service-level integration tests using `http.MockClient` or custom HTTP adapters
-  to verify header injection, HTTP status code handling (200, 400, 401, 403, 500), and network timeout handling.
+  omitted. The service suite repeats the round-trip on live responses from the backend container (see §2).
+- **Backend Container Integration**: Execute service-level integration tests against the released image pinned in
+  `backend/contract.json` (`wpelletier/mnemorium:<version>`); `testcontainers_dart` starts the container and waits on
+  `GET /health`. Verify header injection, HTTP status handling (200, 400, 401, 403, 500), timeout handling and HAL
+  traversal against real responses; use `http.MockClient` only for failure modes the container cannot produce
+  deterministically.
 - **Contract Parity**: Ensure `testing/fakes/FakeUserRepository` matches the exact behavioral contract defined in
   `lib/domain/repositories/` so that ViewModel unit tests behave identically to real network-backed implementations.
 
@@ -544,16 +570,18 @@ every pull request.
         |
 [ Developer Local Loop ]
   +- 1. Pin or check the contract (./script/sync_api_contract.sh)
-  +- 2. Run unit and widget tests (flutter test)
-  +- 3. Verify OpenSpec requirements (openspec-verify-change)
+  +- 2. Run the integration suite (Testcontainers boots the pinned backend container)
+  +- 3. Run unit and widget tests (flutter test)
+  +- 4. Verify OpenSpec requirements (openspec-verify-change)
         |
         v
 [ GitHub CI Pipeline ]
   +- Step 1: Contract Drift Check (script/sync_api_contract.sh check)
   +- Step 2: Static Analysis (flutter analyze)
-  +- Step 3: Unit and Integration Suite (flutter test --coverage)
-  +- Step 4: Coverage Threshold Verification (lcov)
-  +- Step 5: Multi-Platform E2E Execution via Patrol
+  +- Step 3: Backend Container (wpelletier/mnemorium:<version> via testcontainers_dart)
+  +- Step 4: Unit and Integration Suite (flutter test --coverage)
+  +- Step 5: Coverage Threshold Verification (lcov)
+  +- Step 6: Multi-Platform E2E Execution via Patrol
         +- Linux Host Runner (patrol test -t integration_test/ --target linux)
         +- Android Emulator (patrol test -t integration_test/ --target android)
         +- Windows Host Runner (patrol test -t integration_test/ --target windows)
@@ -562,7 +590,8 @@ every pull request.
 ## 6. Key Takeaways and Best Practices
 
 - **Contract-First DTOs**: Pin the released document and generate models with the pinned `dart-dio` generator; keep the
-  HAL-aware HTTP client hand-written. Fixtures return with the first test that needs one.
+  HAL-aware HTTP client hand-written. Integration tests boot the released backend container named by the same pin
+  through Testcontainers.
 - **Media Caching**: Integrate `media_cache_manager` in data layer services to manage temporary vs. permanent media
   assets across platforms.
 - **Layered MVVM Architecture**: Maintain strict boundaries between `lib/domain/`, `lib/data/`, and `lib/ui/`.
