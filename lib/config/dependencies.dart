@@ -20,7 +20,7 @@
 //
 //       Provider(
 //         create: (context) =>
-//             DestinationRepositoryRemote(apiClient: context.read())
+//             DestinationRepositoryApi(apiClient: context.read())
 //                 as DestinationRepository,
 //       )
 //

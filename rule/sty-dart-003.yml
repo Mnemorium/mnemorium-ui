@@ -1,0 +1,15 @@
+---
+id: sty-dart-003
+language: Dart
+severity: hint
+message: an implementation is never named <Contract>Impl; name the repository for its data source
+rule:
+  any:
+    # The declaration, the type annotation and the constructor call are all an
+    # identifier or a type identifier, so one rule covers DI, tests and code.
+    - kind: identifier
+      regex: '^[A-Z][A-Za-z0-9_]*Impl$'
+    - kind: type_identifier
+      regex: '^[A-Z][A-Za-z0-9_]*Impl$'
+    - kind: comment
+      regex: '\b[A-Z][A-Za-z0-9_]*Impl\b'

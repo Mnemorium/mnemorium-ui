@@ -33,8 +33,10 @@
 //   - A use case can be written and tested without the data layer existing.
 //
 // RULES
-//   - One contract per repository. Implementations live in
-//     `data/repositories/` as `<name>_remote.dart` / `<name>_local.dart`.
+//   - One contract per repository. A concrete implementation lives in
+//     `data/repositories/` and names its data source: `<name>_api.dart` for the
+//     HTTP API, `<name>_local.dart` for local storage, and so on. Never use a
+//     generic implementation suffix.
 //   - Every method returns `Future<Result<T>>` so callers handle success and
 //     failure uniformly.
 //   - The implementation is bound behind this abstract type in

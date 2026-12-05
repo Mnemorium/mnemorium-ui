@@ -52,7 +52,7 @@ Error handling crosses every boundary as `Future<Result<T>>`; raw exceptions sta
    and calls them.
 2. **`data/` is organised by type, `ui/` by feature.** Repositories and services are shared; views and view models are
    not.
-3. **Contracts in `domain`, implementations in `data`.** Register `RepositoryRemote as RepositoryContract` in
+3. **Contracts in `domain`, implementations in `data`.** Register `RepositoryApi as RepositoryContract` in
    `config/dependencies.dart` and read the contract everywhere else.
 4. **Entry points pick the environment.** Only `main_development.dart` / `main_staging.dart` choose `providersLocal` /
    `providersRemote`.

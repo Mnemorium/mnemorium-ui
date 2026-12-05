@@ -39,6 +39,7 @@ BATCH_FILTER=""
 RULES=(
 	"STY-DART-001:check_sty_dart_001"
 	"STY-DART-002:check_sty_dart_002"
+	"STY-DART-003:check_sty_dart_003"
 )
 
 # --- Rulebook ---------------------------------------------------------------
@@ -402,6 +403,16 @@ dart_sources() {
 		-not -path 'lib/data/model/api/*' 2>/dev/null | sort
 }
 
+# doc_sources — every hand-written Markdown document the repository naming rule governs.
+doc_sources() {
+	{
+		find docs -type f -name '*.md' 2>/dev/null
+		printf '%s\n' AGENTS.md README.md PLAN.md
+	} | while IFS= read -r file; do
+		[ -f "$file" ] && printf '%s\n' "$file"
+	done | sort -u
+}
+
 # has_code <file> — the file carries at least one line that is neither blank nor a comment. A
 # scaffold file that holds only the template comment block is not code source: its prose is the
 # placeholder itself, not a comment inside code, so the comment rules leave it alone.
@@ -496,6 +507,53 @@ check_sty_dart_002() {
 		printf '%s\n' "$output" >&2
 		result=1
 	fi
+
+	return "$result"
+}
+
+# --- Repository checks ------------------------------------------------------
+
+# check_sty_dart_003 — a concrete repository is never `<Contract>Impl`: the suffix names
+# no data source. An HTTP API adapter is `<Contract>Api` in `<contract>_api.dart`; tests,
+# DI, docs and comments name the concrete class (STY-DART-003).
+check_sty_dart_003() {
+	local id="STY-DART-003"
+	local matches file line text result=0
+	local -a roots=(lib test)
+
+	need_dir "$id" lib || return 1
+	need_dir "$id" test || return 1
+	[ -d testing ] && roots+=(testing)
+
+	while IFS= read -r file; do
+		[ -n "$file" ] || continue
+		printf 'error: %s: %s: a repository implementation file uses the Impl suffix; name the file for its data source\n' \
+			"$id" "$file" >&2
+		result=1
+	done < <(find "${roots[@]}" -type f -name '*_impl.dart' \
+		-not -path 'lib/data/model/api/*' 2>/dev/null | sort)
+
+	matches="$(scan_json "$id" "${roots[@]}" --globs '!lib/data/model/api/**')" || return 1
+	if [ -n "$matches" ]; then
+		while IFS=$'\t' read -r file line text; do
+			[ -n "$file" ] || continue
+			has_code "$file" || continue
+			printf 'error: %s: %s:%s: an implementation is never named <Contract>Impl; name the repository for its data source: %s\n' \
+				"$id" "$file" "$line" "$text" >&2
+			result=1
+		done < <(printf '%s\n' "$matches" |
+			jq -r '[.file, ((.range.start.line + 1) | tostring), (.text | gsub("\\s+"; " "))] | @tsv')
+	fi
+
+	while IFS= read -r file; do
+		[ -n "$file" ] || continue
+		while IFS=: read -r line text; do
+			[ -n "$line" ] || continue
+			printf 'error: %s: %s:%s: documentation names an implementation-suffixed repository: %s\n' \
+				"$id" "$file" "$line" "$text" >&2
+			result=1
+		done < <(grep -nE -- '\b[A-Z][A-Za-z0-9_]*Impl\b|_impl\.dart\b' "$file" 2>/dev/null || true)
+	done < <(doc_sources)
 
 	return "$result"
 }

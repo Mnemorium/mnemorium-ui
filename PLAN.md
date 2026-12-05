@@ -118,10 +118,10 @@ import 'package:mnemorium_ui/domain/models/user.dart';
 import 'package:mnemorium_ui/domain/repositories/user_repository.dart';
 import 'package:mnemorium_ui/utils/result.dart';
 
-class UserRepositoryImpl implements UserRepository {
+class UserRepositoryApi implements UserRepository {
   final UserApiService _apiService;
 
-  UserRepositoryImpl({required UserApiService apiService})
+  UserRepositoryApi({required UserApiService apiService})
     : _apiService = apiService;
 
   @override
@@ -194,7 +194,7 @@ import 'package:media_cache_manager/media_cache_manager.dart';
 import 'package:mnemorium_ui/domain/repositories/media_repository.dart';
 import 'package:mnemorium_ui/utils/result.dart';
 
-class MediaRepositoryImpl implements MediaRepository {
+class MediaRepositoryCache implements MediaRepository {
   @override
   Future<Result<File>> getMediaFile({
     required String url,
@@ -242,14 +242,14 @@ continuously in local environments and during pull request validation in CI:
 
 Component files, classes, and directories must follow standard suffixes corresponding to their role:
 
-| Architectural Component        | File Naming Convention          | Class Naming Convention             | Directory Location              |
-| ------------------------------ | ------------------------------- | ----------------------------------- | ------------------------------- |
-| Feature View                   | `<feature>_view.dart`           | `<Feature>View`                     | `lib/ui/<feature>/widgets/`     |
-| Feature ViewModel              | `<feature>_view_model.dart`     | `<Feature>ViewModel`                | `lib/ui/<feature>/view_models/` |
-| Domain Repository Contract     | `<entity>_repository.dart`      | `abstract class <Entity>Repository` | `lib/domain/repositories/`      |
-| Data Repository Implementation | `<entity>_repository_impl.dart` | `<Entity>RepositoryImpl`            | `lib/data/repositories/`        |
-| REST API Service               | `<entity>_api_service.dart`     | `<Entity>ApiService`                | `lib/data/services/`            |
-| Generated DTO                  | `<schema>.dart` (generator)     | `<Schema>` (generator)              | `lib/data/model/api/`           |
+| Architectural Component        | File Naming Convention              | Class Naming Convention                                            | Directory Location              |
+| ------------------------------ | ----------------------------------- | ------------------------------------------------------------------ | ------------------------------- |
+| Feature View                   | `<feature>_view.dart`               | `<Feature>View`                                                    | `lib/ui/<feature>/widgets/`     |
+| Feature ViewModel              | `<feature>_view_model.dart`         | `<Feature>ViewModel`                                               | `lib/ui/<feature>/view_models/` |
+| Domain Repository Contract     | `<entity>_repository.dart`          | `abstract class <Entity>Repository`                                | `lib/domain/repositories/`      |
+| Data Repository Implementation | `<entity>_repository_<source>.dart` | `<Entity>Repository<Source>` (for example `Api`, `Local`, `Cache`) | `lib/data/repositories/`        |
+| REST API Service               | `<entity>_api_service.dart`         | `<Entity>ApiService`                                               | `lib/data/services/`            |
+| Generated DTO                  | `<schema>.dart` (generator)         | `<Schema>` (generator)                                             | `lib/data/model/api/`           |
 
 ### 3.2 Comprehensive Error Handling Strategy
 
